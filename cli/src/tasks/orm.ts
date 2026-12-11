@@ -57,7 +57,7 @@ Query parameters, all optional. Filters combine with AND. Other query parameters
 - assignee: a user id, a whole number of 1 or more. Only tasks assigned to that user. An id that names no user matches no tasks.
 - page and limit: whole numbers of 1 or more. If neither is given, return all matching tasks. If either is given, return one page: page defaults to 1 and limit to 10; skip (page - 1) x limit matching tasks in id order and return at most limit. A page past the end returns an empty list.
 - The response is 200 {"tasks": [<Task>, ...], "total": <number>}, where total is the number of all matching tasks, not just those on this page.
-- 400 when status is not one of the three values, or when assignee, page or limit is not a whole number of 1 or more.
+- 400 when status is not one of the three values, or when assignee, page or limit is not a whole number of 1 or more (for example 0, -1, abc or 1.5).
 - Project not found: 404.`;
 
 const FEATURE_MOVE = `Feature: move a task to another project.

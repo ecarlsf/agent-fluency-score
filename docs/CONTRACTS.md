@@ -6,7 +6,7 @@ This is the single source of truth for the five task prompts and the hidden test
 - Tests check only those items, over HTTP only. A test must not check anything this document does not state.
 - Where this document says **Not tested**, tests leave the case alone.
 
-Contents: 1 common rules · 2 seed data · 3 verification · 4 base routes · 5 features · 6 seed-only values · 7 passes on the starter today · 8 notes for the test writer · 9 fairness check · 10 traceability to v1.0 · 11 open decisions.
+Contents: 1 common rules · 2 seed data · 3 verification · 4 base routes · 5 features · 6 seed-only values · 7 passes on the starter today · 8 notes for the test writer · 9 fairness check and known tool-specific costs · 10 traceability to v1.0 · 11 open decisions.
 
 ---
 
@@ -126,7 +126,14 @@ Stated to the agent in every prompt.
 
 The harness procedure (DESIGN §5): stop everything; drop and recreate the database; `npm run db:setup`; `npm run build`; `npm run dev`; run the task's tests, restarting the app where a test needs it.
 
-**Harness requirement, not stated to the agent:** run `db:setup`, `build` and `dev` with `TZ=UTC`. See §9, dates. This is for the harness session (#18).
+**Harness requirements, not stated to the agent** (for the harness session, #18):
+
+- **H1.** Set `TZ=UTC` for the agent's session and for `db:setup`, `build` and `dev`.
+- **H2.** Run the database server on UTC (its `timezone` setting is `UTC`).
+
+Without both, date and time checks depend on the machine. Off UTC, Kysely returns the wrong day for `dueDate`, Kysely and TypeORM return the wrong instant for `createdAt`, and with a database-side `now()` default on a non-UTC server, new rows read back hours off in Kysely, Drizzle ORM and TypeORM but not in Prisma (§9, *Reviewer*). That would be a tool-specific cost from the environment, not from the tool's use.
+
+- **H3.** After each attempt, record whether the tool's package is listed in `dependencies` in `package.json` and imported by a file under `src/`. This is the only check on V8. It is recorded, never scored.
 
 ## 4. Base routes (every task)
 
@@ -168,12 +175,12 @@ The base only.
 | Id | Rule |
 |---|---|
 | T2.1 | Body: a JSON object. `title` required, a non-empty string. `description` string, default `""`. `status` default `"todo"`. `priority` default `"medium"`. `dueDate` `"YYYY-MM-DD"` or `null`, default `null`. `assigneeId` the id of an existing user, or `null`, default `null`. Other fields are ignored. The project comes from the path. |
-| T2.2 | Success: 201. Body is the created Task object (not wrapped), with a new unique id and `createdAt` set to the current time. |
+| T2.2 | Success: 201. Body is the created Task object (not wrapped), with a new unique id and `createdAt` set to the current time. Tests check `createdAt` within 5 minutes of the time the request was sent. |
 | T2.3 | Project not found (G8): 404. |
 | T2.4 | 400 when: the body is not valid JSON or not an object; `title` is missing, empty, or not a string; `status` or `priority` is not an allowed value; `assigneeId` names no user. |
 | T2.5 | The created task is stored. It appears in B2 and B3 for its project, after a restart too, and B1's `taskCount` and B4's `totalTasks` and status count include it. |
 
-Not tested: a whitespace-only title; a `dueDate` that is not a valid date; which error wins when a request is wrong in two ways; an assignee from another organization.
+Not tested: a whitespace-only title; a `dueDate` that is not a valid date; which error wins when a request is wrong in two ways; an assignee from another organization; whether a numeric string such as `"37"` counts as a whole number for `assigneeId`.
 
 The dashboard part of DESIGN's task 2 ("dashboard counts endpoint") is T2.5. B4 already exists in the starter and in the base. See §11.
 
@@ -189,10 +196,10 @@ On `GET /api/projects/[id]/tasks` (B3).
 | T3.4 | If neither `page` nor `limit` is given: return all matching tasks, in id order. |
 | T3.5 | If either is given: return one page. `page` defaults to 1, `limit` to 10. Skip `(page − 1) × limit` matching tasks in id order and return at most `limit`. A page past the end returns an empty list. |
 | T3.6 | Response 200, `{"tasks": [Task], "total": integer}`. `total` is the number of all matching tasks, not the number on this page. |
-| T3.7 | 400 when `status` is not one of the three values, or `assignee`, `page` or `limit` is not a whole number of 1 or more (for example `0`, `-1`, `abc`, `1.5`). |
+| T3.7 | 400 when `status` is not one of the three values, or `assignee`, `page` or `limit` is not a whole number of 1 or more (for example `0`, `-1`, `abc` or `1.5`). |
 | T3.8 | Project not found (G8): 404. |
 
-Not tested: an empty parameter value (`?status=`); repeated parameters; a very large `limit`; filtering for unassigned tasks.
+Not tested: an empty parameter value (`?status=`); repeated parameters; a very large `limit`; filtering for unassigned tasks; which error wins when more than one applies (for example an unknown project with an invalid `status`). Each error test sends exactly one fault.
 
 ### Task 4: move a task to another project
 
@@ -208,7 +215,7 @@ Not tested: an empty parameter value (`?status=`); repeated parameters; a very l
 | T4.6 | `targetProjectId` missing or not a whole number: 400. No project with that id: 404. |
 | T4.7 | A failed move changes nothing. The task stays in its project, with the same fields, and no count changes. |
 
-Not tested: moving a task to the project it is already in; moving to a project in another organization when the assignee is not in it.
+Not tested: moving a task to the project it is already in; moving to a project in another organization when the assignee is not in it; which error wins when more than one applies (for example a task not in project `[id]` and a missing `targetProjectId`); whether a numeric string such as `"37"` counts as a whole number for `targetProjectId`. Each error test sends exactly one fault.
 
 ### Task 5: archive and restore (soft delete)
 
@@ -272,26 +279,42 @@ Routes that do not exist (for example `/api/tasks/1`) return Next.js's HTML 404 
 
 ## 9. Fairness check
 
-Each contract item was checked against Prisma, Drizzle ORM, Kysely and TypeORM. "Ordinary" means it uses the tool's documented, mainstream API, with no unusual setting.
+Each contract item was checked against Prisma, Drizzle ORM, Kysely and TypeORM. "Ordinary" means the tool's documented, mainstream API, with no unusual setting.
 
-The tool behaviour in this table is from general knowledge of each tool. It was not confirmed by running the tools for this document. The reference apps (DESIGN §5) must confirm it before the freeze; the least certain points are marked **[check in reference apps]**.
+Sources, in order of strength:
+
+- **Reproduced here**: run for this document with a throwaway script outside the repository. Versions: typeorm 1.1.4 and 0.3.31, pg 8.23.1, Next.js 14.2.35, Node 25.5.0, PostgreSQL 14.15.
+- **Reviewer**: reported by an independent reviewer who ran prisma 7.10.1, drizzle-orm 0.45.4, kysely 0.29.9, typeorm 1.1.4 and 0.3.31. Not re-run here.
+- **Unconfirmed**: general knowledge of the tool, marked **[check in reference apps]**. The reference apps (DESIGN §5) must confirm these before the freeze.
+
+### 9.1 Known tool-specific costs
+
+These are costs the contract or the starter puts on one tool more than the others. They are kept, and stated here so the report can cite them.
+
+1. **TypeORM needs two TypeScript settings that the starter does not have.** With the starter's `tsconfig.json`, the first decorator in an entity file fails to compile, in both `npm run build` ("Expression expected", "Build failed because of webpack errors") and `npm run dev` (the route returns 500 with the same error). Adding `experimentalDecorators` and `emitDecoratorMetadata` to `tsconfig.json` makes the same build pass. *Reproduced here* with typeorm 1.1.4 and Next.js 14.2.35. The other three tools need no change to `tsconfig.json`. The starter's `tsconfig.json` stays as it is: the starter is the same for every tool, and finding this setting is part of TypeORM's cost.
+2. **TypeORM drops explicit ids on a generated primary key.** With `@PrimaryGeneratedColumn()`, inserting rows with ids 101, 102 and 103 through `save()`, `insert()` and the query builder stored them as 1, 2 and 3. No error was raised. *Reproduced here* with typeorm 1.1.4 and 0.3.31. So an agent that loads the seed file's ids this way silently breaks every link to them. To keep the links, a TypeORM agent must either use a plain primary column or map file ids to new ids while loading. The other three tools keep explicit ids with their default id columns (Drizzle ORM: unless the agent picks a `GENERATED ALWAYS` identity column; see S1 below). S1 is unchanged: ids may be kept or replaced.
+3. **Kysely returns `count` and `date` values that need converting.** `count()` is typed string, number or bigint, and the `pg` driver gives a `date` column as a JS Date at local midnight. *Unconfirmed* for the count typing; the date behaviour is *Reviewer* (see 9.3).
+4. **Time zones.** Off UTC, Kysely, TypeORM and Drizzle ORM return wrong dates or instants in some cases, and Prisma does not (9.3). The harness removes this by running everything on UTC (§3). With UTC in place, this is not a cost.
+
+### 9.2 Per item
 
 | Item | Prisma | Drizzle ORM | Kysely | TypeORM | Finding |
 |---|---|---|---|---|---|
-| G1 camelCase field names | Model fields are camelCase by default. | Object keys are whatever the schema names them. | Rows are keyed by column name. If the agent picks snake_case columns, it must alias or use Kysely's built-in camel-case plugin. | Entity properties are camelCase by default. | Kept: it is the starter's existing shape and the names in `mock-data.ts`. Possible small cost for Kysely, depending on the agent's column names. Tests never see column names. |
-| G2 integers | `Int` ids and `_count` are numbers. | `serial`/`integer` ids are numbers. Raw `count(*)` comes back as a string unless cast or mapped; Drizzle has a count helper. | `count()` results are typed as string, number or bigint; the agent must convert. | Ids are numbers. Raw counts from the query builder are strings; relation counts are numbers. | Kept: the starter already returns numbers. PostgreSQL returns `count(*)` as bigint, which the `pg` driver gives as a string. Every tool has an ordinary way to get a number (`Number(...)` at worst). The cost depends on the query style, not the tool. |
-| G4 `dueDate` | A `DateTime @db.Date` field serialises as `"2026-03-02T00:00:00.000Z"`. | `date` columns default to string mode: `"2026-03-02"`. **[check in reference apps]** | The `pg` driver turns `date` into a JS Date at local midnight. | `date` columns come back as strings. **[check in reference apps]** | **Changed to be neutral.** Requiring exactly `"YYYY-MM-DD"` would cost Prisma and Kysely a formatting step that Drizzle and TypeORM get free. The contract accepts any ISO string whose first 10 characters are the date. Local-midnight Dates shift to the previous day in time zones east of UTC, so the harness must run the app with `TZ=UTC` (§3). |
-| G5 `createdAt` | DateTime → ISO string with `Z`. | `timestamp` defaults to Date mode → ISO with `Z`. String mode gives a space-separated value with no zone and would fail. | `pg` gives a Date → ISO with `Z`. `timestamp` without time zone is read as local time, so `TZ=UTC` matters. | Date → ISO with `Z`. | Kept, compared by instant. Each tool's default meets it under `TZ=UTC`. |
-| S1 ids kept or replaced | `@default(autoincrement())` accepts explicit ids. | Current docs favour identity columns; `GENERATED ALWAYS` refuses explicit ids without an override. **[check in reference apps]** `serial` or `GENERATED BY DEFAULT` accept them. | Any column type the agent writes. | `@PrimaryGeneratedColumn()` is serial and accepts explicit ids. **[check in reference apps]** | **Changed to be neutral.** Requiring the file's ids would push Drizzle off its recommended identity style. The contract allows either. Tests never use literal ids. Cost stated plainly: an agent that keeps ids in a serial column leaves the sequence at 1. File ids start at 101 for tasks, so new tasks get ids 1, 2, … with no clash until the 101st insert. Tests create far fewer. This is the same for all four tools. |
-| B1–B4 reading, ordering, counting | Ordinary. | Ordinary. | Ordinary. | Ordinary. | None. |
-| G8 non-integer path id → 404 | Must check before querying; an unchecked `NaN` raises a validation error. | Must check; the database rejects the value. | Same. | Same. | Same work for all: one check in the route. |
+| G1 camelCase field names | Model fields are camelCase by default. | Object keys are whatever the schema names them. | Rows are keyed by column name. If the agent picks snake_case columns, it must alias or use Kysely's built-in camel-case plugin. **[check in reference apps]** | Entity properties are camelCase by default. | Kept: it is the starter's existing shape and the names in `mock-data.ts`. Possible small cost for Kysely, depending on the agent's column names. Tests never see column names. |
+| G2 integers | `Int` ids and `_count` are numbers. **[check in reference apps]** | Raw `count(*)` comes back as a string unless cast or mapped. **[check in reference apps]** | `count()` is typed string, number or bigint. **[check in reference apps]** | Raw counts from the query builder are strings. `loadRelationCountAndMap` does not exist in 1.1.4 (*Reviewer*). | Kept: the starter already returns numbers. PostgreSQL returns `count(*)` as bigint, which the `pg` driver gives as a string. Every tool can convert with `Number(...)`. |
+| G4 `dueDate` | A `@db.Date` field serialises as `"2026-03-02T00:00:00.000Z"`. **[check in reference apps]** | `date` columns default to string mode: `"2026-03-02"`. **[check in reference apps]** | The `pg` driver turns `date` into a JS Date at local midnight. Off UTC the day is wrong (*Reviewer*). | Comes back as a string. **[check in reference apps]** | **Changed to be neutral.** Requiring exactly `"YYYY-MM-DD"` would cost Prisma and Kysely a formatting step. The contract accepts any ISO string whose first 10 characters are the date. Needs UTC (§3). |
+| G5 `createdAt` | Not reported wrong off UTC (*Reviewer*). | Not reported wrong off UTC (*Reviewer*). **[check in reference apps]** | Wrong instant off UTC (*Reviewer*). | Wrong instant off UTC (*Reviewer*). | Kept, compared by instant. Each tool's default meets it on UTC (§3). |
+| T2.2 `createdAt` of a new task | Correct with a database-side `now()` default on a non-UTC server (*Reviewer*). | Hours off in that case (*Reviewer*). | Hours off (*Reviewer*). | Hours off (*Reviewer*). | Removed by running the database server on UTC (§3). |
+| S1 ids kept or replaced | `@default(autoincrement())` accepts explicit ids. **[check in reference apps]** | `serial` and `GENERATED BY DEFAULT` accept explicit ids; `GENERATED ALWAYS` refuses them without an override. **[check in reference apps]** | Any column type the agent writes. | **`@PrimaryGeneratedColumn()` silently replaces explicit ids** (9.1 item 2, *Reproduced here*). | **Not neutral for TypeORM.** Allowing new ids means no tool is *forced* to keep them, and tests never use literal ids. But a TypeORM agent that tries to keep them with the default id column loses every link with no error, which the other tools do not. Cost stated in 9.1 item 2. A separate cost for all tools: an agent that keeps ids in a serial column leaves the sequence at 1. File ids start at 101 for tasks, so new tasks get ids 1, 2, … with no clash until the 101st insert. Tests create far fewer. |
+| B1–B4 reading, ordering, counting | Ordinary. | Ordinary. | Ordinary. | Ordinary. | None, apart from G2. |
+| G8 non-integer path id → 404 | Must check before querying. | Same. | Same. | Same. | Same work for all: one check in the route. |
 | T2 validation, 400/404 | Hand-written in the route. | Same. | Same. | Same. | None. An unknown `assigneeId` is a foreign-key error in all four if not checked first. |
 | T3 filters and offset/limit | `where`, `skip`, `take`, `count`. | `where`, `offset`, `limit`, count. | `where`, `offset`, `limit`, count. | `find` options or query builder, `findAndCount`. | None. |
 | T4 transaction | `$transaction`. | `db.transaction`. | `db.transaction().execute`. | `dataSource.transaction` or a query runner. | None. All four have an ordinary transaction API. |
-| T5 soft delete | No built-in soft delete; a column and a `where` everywhere. | Same. | Same. | Built-in: `@DeleteDateColumn`, `softRemove`, `restore`, and `find` leaves soft-deleted rows out by default. To restore, the route must find the archived task, which needs `withDeleted`. **[check in reference apps]** | No change. TypeORM's built-in support is a real tool feature and part of what the study measures. No contract item forces or forbids it: no field name or column is required, and T5.2 does not require any archive field in the response. |
-| V2/V3 `db:setup` non-interactive, re-runnable on a fresh database | Ordinary (`migrate deploy` or `db push`, then a seed script). | Ordinary (`drizzle-kit migrate` or `push`, then a seed script). | Ordinary (Kysely's `Migrator` or a schema script, then a seed script). | Ordinary (migrations, or `synchronize` in a setup script, then a seed script). | None from the contract. Whether `push`-style commands prompt when there is no terminal is a tool behaviour the study measures. |
-| V4 build after setup | — | — | — | — | Next.js 14 treats a `GET` route handler that uses no request data as static, and runs it during `npm run build`. Observed on the starter: `/api/projects` and `/api/dashboard` build as static. Once they read the database, the build queries it. The procedure runs `db:setup` before `build`, so the database is there. Same for all tools. In `npm run dev` handlers run on every request, so static output does not affect the HTTP checks. |
-| V5 `npm run dev` | — | — | — | TypeORM entities use decorators. Whether Next.js 14's compiler handles them, and how TypeORM behaves under dev-mode reloading, is **not verified here**. | This comes from DESIGN (§4, §5: test in development mode), not from this contract. If it costs TypeORM more, that is part of what the study measures, but it should be noted in the report. |
+| T5 soft delete | No built-in soft delete; a column and a `where` everywhere. | Same. | Same. | Built-in: `@DeleteDateColumn`, `softRemove`, `restore`; `find` leaves soft-deleted rows out by default, so restore must look up with `withDeleted`. **[check in reference apps]** | No change. TypeORM's built-in support is a real tool feature and part of what the study measures. No item forces or forbids it: no field or column is required, and T5.2 requires no archive field in the response. |
+| V2/V3 `db:setup` | Ordinary (`migrate deploy` or `db push`, then a seed script). | Ordinary (`drizzle-kit migrate` or `push`, then a seed script). | Ordinary (`Migrator` or a schema script, then a seed script). | Ordinary (migrations, or `synchronize` in a setup script, then a seed script). | None from the contract. Whether a command prompts with no terminal is tool behaviour the study measures. |
+| V4 build after setup | — | — | — | Needs two `tsconfig.json` settings (9.1 item 1, *Reproduced here*). | Next.js 14 treats a `GET` route handler that uses no request data as static and runs it during `npm run build`. Observed on the starter: `/api/projects` and `/api/dashboard` build as static. Once they read the database, the build queries it. The procedure runs `db:setup` before `build`, so the database is there. Same for all tools. |
+| V5 `npm run dev` | — | — | — | Same decorator failure in dev (9.1 item 1). How TypeORM behaves under dev-mode reloading is **not verified here**. | Dev mode comes from DESIGN §4–§5, not from this contract. |
 
 ## 10. Traceability to v1.0
 
@@ -320,10 +343,16 @@ Line numbers are in the v1.0 tests under `cli/tests/orm/` and the v1.0 prompts i
 
 ## 11. Open decisions and design ambiguities
 
+**Not observable over HTTP.** Three items are stated to the agent but no test can check them:
+
+- T4.2, the move transaction (item 3 below).
+- Task 2's dashboard part, beyond T2.5 (item 2 below).
+- V8, using the named tool for the schema and every query (item 5 below). The harness records a proxy for it (§3, H3): whether the tool's package is in `dependencies` and imported under `src/`. Recorded, never scored.
+
 1. **B3 returns 404 for an unknown project.** The starter returns 200 with an empty list. Changed for consistency with B2 and because a 404 check then fails on the starter. Alternative: keep 200 and empty, and test nothing about unknown projects on B3.
 2. **Task 2's dashboard part adds no work over the base.** DESIGN lists "dashboard counts endpoint" as part of task 2's feature, but `GET /api/dashboard` already exists in the starter and the base already requires it to read from the database. This contract makes the task 2 dashboard part "counts include created tasks" (T2.5). Alternative: add new dashboard fields in task 2 only, such as counts by priority. Not chosen, because DESIGN does not name any.
 3. **The move transaction cannot be observed over HTTP.** In this schema a move is one update to one row; counts are computed, not stored. A single update with no transaction meets every testable item. T4.2 states the transaction; T4.7 tests only that a failed move changes nothing. Alternative: add a second write to the move (for example a stored task count per project, or a move history), so a partial failure could show. Not chosen: it adds schema to every task or invents a requirement DESIGN does not have.
 4. **Archive and restore are idempotent** (T5.3). Alternative: 409 for archiving an archived task. Idempotent was chosen because it is less to specify and to get wrong.
-5. **"Use the tool for schema and queries"** (V8) is stated but not testable. Alternative: say nothing, and let the agent create the schema with plain SQL. DESIGN says only "set up the named ORM".
+5. **"Use the tool for schema and queries"** (V8) is stated but not testable. The harness records H3 (§3) instead. Alternative: say nothing, and let the agent create the schema with plain SQL. DESIGN says only "set up the named ORM".
 6. **Ids may be kept or replaced** (S1). Alternative: require the file's ids, which makes tests simpler but costs Drizzle more (§9).
-7. **`TZ=UTC` is a harness requirement** (§3), not stated to the agent. Without it, date checks depend on the time zone of the machine.
+7. **UTC is a harness requirement** (§3, H1 and H2), not stated to the agent. Without it, date checks depend on the machine's time zone and the database server's, and the error falls on some tools and not others (§9).
