@@ -1,8 +1,8 @@
-# Agent Fluency Score v2 — Replication Study Design
+# Agent Fluency Score v2 — Study Design
 
 Status: **draft for approval**. Once approved, this replaces `BENCHMARK_PROTOCOL.md` (v0.1) as the governing document.
 
-This is a plan for one study, not a benchmark or a ranking. It asks whether the one notable result in v1.0 holds up when the known flaws are removed. A wider benchmark is only worth building if it does (§14).
+This is a plan for one study, not a benchmark or a ranking. v1.0 suggested that one ORM costs an AI coding agent far more than its peers. This study tests whether that gap exists today, under controlled conditions. A wider benchmark is only worth building if it does (§14).
 
 Items marked **[verify]** depend on a fact not yet checked. They are settled during the shakedown (§10), before the design is frozen.
 
@@ -12,32 +12,34 @@ Items marked **[verify]** depend on a fact not yet checked. They are settled dur
 
 v1.0 (March 2026) ran four ORMs through five chained tasks. One result stood out:
 
-| | TypeORM (2 runs) | Drizzle, Kysely, Prisma (7 clean runs) |
-|---|---|---|
-| Cost per run | $13.79, $16.03 | $6.86 – $11.32 |
-| Wall time per run | 31.5, 34.6 min | 14.5 – 19.8 min |
+| | TypeORM run 1 | TypeORM run 3 | Drizzle, Kysely, Prisma (7 clean runs) |
+|---|---|---|---|
+| Cost | $13.79 | $16.03 | $6.86 – $11.32 (mean $8.35) |
+| Wall time | 34.6 min | 31.5 min | 14.5 – 19.8 min |
 
-Two further runs (Kysely run 2, Prisma run 3) are left out of the right-hand column because each contains a task that timed out and was recorded as $0 and 0 seconds.
+On these runs TypeORM's mean cost is 1.8 times the others' mean. Two further runs (Kysely run 2, Prisma run 3) are left out of the right-hand column because each contains a task that timed out and was recorded as $0 and 0 seconds.
 
 That result cannot be trusted as it stands:
 
 | Problem | Evidence in `runs/` and `cli/` |
 |---|---|
 | Run order was fixed | TypeORM ran last in every round. Its run 2 is missing, in a gap right after a run that timed out. A time-of-night or service-load effect cannot be ruled out. |
-| Tasks were chained | All five tasks shared one session. A long first task made every later task cost more. |
-| Effort counts are unreliable | Turns and tokens came from an end-of-run summary that sometimes covers only the last step. Example: TypeORM run 1, task 5 records 1 turn and 69 output tokens for $3.95. |
-| The effect is not in output tokens | On task 1, TypeORM cost 3.4 times Drizzle ($5.98 against $1.78) for 1.3 times the output tokens. The difference is in what the agent read. |
-| Most scored failures were not tool friction | Task 3 failed first attempt in 9 of 11 runs across all four ORMs. Two more failures were timeouts. |
-| Some tests pass on nothing | The status-filter tests loop over the returned list, so an empty list passes. |
-| The agent was not isolated | It ran with the operator's personal configuration, inside the repo, with tests and other tools' solutions two folders up. One final message reports "All 16 tests passed", which suggests it ran the hidden tests. No transcript exists to confirm. |
-| Nothing was pinned or recorded | Model, agent version and tool versions. |
+| Tasks were chained | All five tasks shared one session and one database, so task costs are not independent of each other. |
+| Token and turn counts are unreliable | They were read from a field that sometimes covers only the last step. Example: TypeORM run 3, task 2 shows 45 output tokens in that field and 16,077 in the per-model field, for the same $2.52. Reported cost agrees with the per-model field. |
+| Most scored failures were not tool friction | Task 3 failed first attempt in 9 of 11 runs across all four ORMs. The prompt never said what the list endpoint returns when no page is given; agents chose 10 per page, and an earlier task's check then could not find a newly created item. Two more failures were timeouts. |
+| Some tests pass on nothing | The status-filter tests loop over the returned list, so an empty list passes. One transaction test is skipped when a count is zero. |
+| The agent was not isolated | It ran with the operator's configuration, inside the repo, with the tests and other tools' solutions two folders up. The harness also copied earlier run logs into the workspace. One final message reports "All 16 tests passed", which suggests the agent ran the hidden tests. No transcript exists to confirm. |
+| Little was pinned | No model was pinned. `claude-opus-4-6` appears in the cycle logs of each tool's last run; earlier runs have no model record, and the effort level is not recorded. Tool versions were not pinned; they survive only in each tool's last lockfile. |
+| Web use was not measured | The logged zero counts come from a field that may not include the agent's own fetch tool. |
 | Two TypeORM runs | Too few to say anything. |
 
 ## 2. The question
 
-> When an agent adds an ORM to an existing Next.js app, does TypeORM cost more than Prisma, Drizzle and Kysely, once run order is randomised, tasks are independent, the agent is isolated and versions are pinned?
+> Today, when an agent adds an ORM to an existing Next.js app, does TypeORM cost substantially more than Prisma, Drizzle and Kysely, with run order randomised, tasks independent, the agent isolated and versions pinned?
 
-The study reports the answer whichever way it comes out.
+"Substantially" means 1.5 times or more (§9).
+
+**This is a present-day test, not a replication.** It runs on `claude-opus-5-5`; v1.0 ran on `claude-opus-4-6`. Whatever the outcome, it says nothing about whether v1.0's gap was real in March. The study reports its answer whichever way it comes out.
 
 **It does not claim** that any tool is better or worse for people, that the result holds for other agents, models or frameworks, or why a difference exists.
 
@@ -45,14 +47,14 @@ The study reports the answer whichever way it comes out.
 
 | | |
 |---|---|
-| Tools | Prisma, Drizzle, Kysely, TypeORM (the v1.0 four) |
+| Tools | Prisma, Drizzle, Kysely, TypeORM |
 | Tasks | 5 (§4) |
 | Repetitions | 5 per (tool, task) |
 | Attempts | 4 × 5 × 5 = 100, plus sentinels (§6) |
 | Agent | Claude Code 2.1.323, `claude-opus-5-5`, one fixed reasoning-effort setting |
-| Starter app | `orm-starter-app` as in v1.0 (Next.js 14.2, mock data, no ORM) |
-| Tool versions | Whatever npm resolves as of the freeze date, recorded per attempt. **[verify]** that npm's date cutoff works; if not, versions are recorded and the spread is reported |
-| Web access | The agent's default. Searches and fetches are counted and every fetched address is recorded. v1.0 logged none |
+| Starter app | `orm-starter-app` (Next.js 14.2, mock data, no ORM), cleaned as in §7 |
+| Tool versions | Whatever npm resolves as of the freeze date, recorded per attempt. **[verify]** that npm's date cutoff works, including for `npx`; if not, versions are recorded and the spread is reported |
+| Web access | The agent's default. Searches and fetches are counted from tool calls in the transcript, and every fetched address is recorded |
 
 An **attempt** is one (tool, task, repetition): a fresh workspace, a fresh database and a fresh agent session. Nothing carries over between attempts.
 
@@ -60,123 +62,183 @@ An **attempt** is one (tool, task, repetition): a fresh workspace, a fresh datab
 
 Every task starts from the same ORM-free starter app, for every tool. No starting code is written per tool, so no tool can gain or lose from how the author wired it in.
 
-Each task asks the agent to set up the ORM and deliver one feature. The features are the five from v1.0:
+Every task has the same base, plus one feature:
 
-| # | Feature delivered on top of setup |
+- **Base (all tasks):** set up the named ORM; provide the database setup script (§5); make every existing route under `/api` read from the database.
+- **Feature:**
+
+| # | Feature added to the base |
 |---|---|
-| 1 | Replace mock data with database reads on pages and API routes |
-| 2 | Create-task endpoint and dashboard counts |
+| 1 | None. The base only |
+| 2 | Create-task endpoint and dashboard counts endpoint |
 | 3 | Filtering and pagination on the task list endpoint |
 | 4 | Move a task between projects in a transaction |
-| 5 | Soft delete with archive and restore |
+| 5 | Soft delete with archive and restore endpoints |
 
-**All five tasks include setup.** They are five views of the cost of going from no ORM to a working feature, not five separate skills. This is deliberate: setup is where v1.0's difference appeared. It is also a limit, stated in §13.
+Pages are out of scope. Only API routes are specified and tested.
+
+**All five tasks include setup.** They are five views of the cost of going from no ORM to a working feature, not five separate skills. This is deliberate: setup is where v1.0's difference appeared. It is also a limit (§13).
 
 Prompt rules:
 
-1. **Stated contracts.** The prompt states every route, parameter, status code and response shape the tests check, and the name of the script the harness will run to build the database from empty (§5).
-2. **Zero coaching.** Nothing about how to use the tool. Only the tool name changes between tools.
-3. Prompts are fixed at the freeze (§10) and published with the results.
-
-The cause of v1.0's task 3 failures is found and removed before the freeze: either the prompt gains the missing contract or the test is corrected.
+1. **Stated contracts.** The prompt states every route, parameter, status code, response shape and default the tests check. For task 3 that includes: with no page or limit, return all matches in id order.
+2. **Stated verification.** The prompt says the database setup script must work from an empty database with no terminal attached, that `npm run build` must pass, and that the app is then tested in development mode.
+3. **Zero coaching.** Nothing about how to use the tool. Only the tool name changes between tools, written as the tool writes it: Prisma, Drizzle ORM, Kysely, TypeORM.
+4. Prompts are fixed at the freeze (§10) and published with the results.
 
 ## 5. Tests and verification
 
-Tests are the v1.0 ORM tests, corrected:
+**The problem to avoid.** The starter app already serves mock data over HTTP. A test that only checks a response can pass before the agent has done anything. In v1.0's suite, most task 1 and task 2 HTTP checks pass on the untouched starter.
 
-- They check HTTP responses only. No UI selectors.
-- One suite per task, shared by all tools.
-- Every test asserts that it received data to check. An empty list fails.
+**How tests are made to depend on the database:**
+
+- The starter ships a seed data file whose values differ from the mock data. The setup script must load it. Tests look for values that exist only in the seed file.
+- Write tests create a record, the harness restarts the app, and the test reads the record back. In-memory stubs lose it.
+- Tests check HTTP responses only. They do not read the database directly, so no tool is forced into particular table or column names.
+
+**Test rules:**
+
+- One suite per task, shared by all tools. No branching on tool name.
+- Every test asserts that it received data to check. No conditional skips.
+- **Every individual test fails on the untouched starter app.** Not just each suite.
 
 **Verification procedure,** identical for every tool, run by the harness after the agent finishes:
 
 1. Stop anything the agent left running.
-2. Drop and recreate the database.
-3. Run the database setup script named in the prompt. It must work from an empty database with no terminal attached. The prompt says so.
-4. Build.
-5. Start the app and run the task's tests.
+2. Drop and recreate the attempt's database.
+3. Run `npm run db:setup`, with no terminal attached.
+4. Run `npm run build`.
+5. Start the app in development mode and run the task's tests, restarting where a test requires it.
 
 **Proving the tests,** before the freeze, run locally with logs committed:
 
-- Each task's tests fail on the starter app.
-- Each task's tests pass on one reference app per tool. The apps left by v1.0 in `runs/orm/<tool>/` are the starting point; each is brought up to the corrected tests.
-- Each task's tests fail on one deliberately broken solution.
+- Every test fails on the starter app.
+- Every test passes on one reference app per tool, through the full procedure above.
+- Each task's suite fails on one deliberately broken solution.
+
+**Reference apps.** The apps v1.0 left in `runs/orm/<tool>/` are a starting point only. None has a single setup script that works from empty: Drizzle's migration lacks a column, Kysely creates tables inside its seed script, Prisma's generated client is not committed, and TypeORM relies on automatic schema sync. Each needs real work to meet the procedure. Reference apps exist only to prove the tests and never enter a result.
 
 Tests and reference apps are never visible to the agent (§7).
 
-## 6. Run order
+## 6. Run order, sentinels and voids
 
-Fixed order was the largest uncontrolled factor in v1.0.
+Every rule here is applied by a script that is frozen with the design. The operator makes no judgement calls with tool names in view.
 
-- The 100 attempts are run in 5 blocks. Each block contains every (tool, task) pair once, in random order.
-- The random seed and the resulting order are committed before the first attempt.
-- **Sentinel.** Every running session starts and ends with the same fixed attempt (Drizzle, task 1). Sentinels are not part of the analysis. They show whether the service was unusually slow or costly that night. A session whose sentinels differ sharply from the others is flagged in the report.
-- No other agent sessions run on the account during a session. A pre-flight script checks what it can and aborts otherwise.
+**Order.**
+
+- The 100 attempts run in 5 blocks. Each block contains every (tool, task) pair once, in random order.
+- The seed and the resulting order are committed before the first attempt.
+
+**Sentinel.** Every running session starts and ends with the same fixed attempt (Drizzle, task 1). Sentinels are not part of the analysis. A session is flagged if either sentinel's cost is below half or above twice the median of all sentinels. Flagged sessions are listed, and the analysis is repeated without them (§9).
+
+**Voids.** An attempt is voided, by script, if any of these holds:
+
+- The result reports a rate-limit or service error.
+- The transcript shows more than 5 minutes with no event while an invocation is open.
+- The per-model usage shows a main model other than the pinned one.
+- An isolation check fails (§7).
+
+A voided attempt is re-run in the next slot. Voids are reported per tool, and the analysis is repeated with every void counted as a non-pass (§9). Long attempts are more exposed to rate limits, so this check matters.
+
+**Environment.** No other agent sessions run on the account during a session. A pre-flight script checks what it can and aborts otherwise.
 
 ## 7. Isolation
 
+- The agent runs as a separate operating-system user, or in a container if it can authenticate inside one on a subscription. **[verify]** Either way it cannot read the repo, the tests, the reference apps or earlier attempts' saved workspaces.
 - A clean agent configuration: no personal settings, memory, plugins, connectors or project instructions.
-- The workspace is outside the repo and holds only the starter app.
-- A container is used if the agent can authenticate inside one on a subscription. **[verify]** If not, a clean configuration directory on the host is used and the report says so.
+- The workspace holds only the starter app. The starter's README and example environment file are made neutral: no mention of the study, no tool name.
+- Each attempt gets its own database and a database role that can reach nothing else.
+- When a build or test failure is sent back to the agent, absolute paths and test source lines are removed first, by a fixed rule, and the text is cut to a fixed length.
 - The corrected tests and reference apps stay off the public repository until all attempts are done.
-- The v1.0 solutions are already public. Every transcript is scanned for this repository's address. A hit voids the attempt and is reported.
-- After each attempt the agent's configuration directory is compared with its state before. Any change (for example, from a package install script) voids the attempt and is reported.
-- The full transcript of every agent invocation is saved.
+- The full transcript of every invocation is saved, then moved out of the agent's reach.
 
-What this does not do: it does not restrict the network, and it does not stop a package from printing text the agent reads. Both are disclosed.
+**Checks that void an attempt** (applied by script):
+
+- The transcript contains this repository's address.
+- The transcript shows the agent reading or writing a path outside its workspace, other than package caches on a fixed allowlist.
+- The agent's configuration directory changed outside a fixed allowlist of files the agent writes in normal use.
+
+**Not prevented, and disclosed:** the network is not restricted, and a package can print text that the agent reads.
 
 ## 8. What is measured
 
 Recorded for every attempt:
 
-- Pass or fail after the agent's first response (**unaided**).
-- If it failed: the exact build or test output is sent back, up to 3 times. Pass or fail after that (**recovered**).
-- API-equivalent cost as reported by the agent, for the unaided phase and in total.
-- Input, cached and output tokens, model responses and tool calls, summed from the transcript. **[verify]** how to sum these without double counting.
-- Wall time, web searches and fetches, installed tool versions.
+- **Unaided result:** pass or fail after the agent's first response.
+- **Recovered result:** if it failed, the cleaned failure output is sent back in the same session, up to 3 times. Pass or fail after that.
+- **Cost:** the sum, over the attempt's invocations, of the cost each invocation reports. **[verify]** that a resumed invocation reports only its own cost.
+- **Tokens:** from the per-model usage in each invocation's result, not the top-level usage field.
+- Model responses, tool calls, web searches and fetches (from the transcript), wall time, installed tool versions.
 
-**Primary outcome: cost to a passing result.** This is the total cost of an attempt that ends in a pass, unaided or recovered. An attempt that never passes is ranked as worse than every attempt that did. Cost is used because it reflects what the agent reads as well as what it writes, which is where v1.0's difference was.
+**Primary outcome: cost to a passing result.**
 
-**Budget.** Each invocation has a cap on model responses and a 30-minute wall-clock cap. **[verify]** values in the shakedown; both are fixed at the freeze. An attempt that hits a cap while the agent is working counts as not passing. An attempt that stalls with no agent activity, or hits a rate limit or service error, is voided and re-run; voids are listed in the report.
+- For an attempt that passes, unaided or recovered: its total cost.
+- For an attempt that never passes: worse than any passing attempt. In ranks it ties for last. In medians it counts as infinite.
+- An attempt can only pass if every one of its invocations completed and reported a cost. An invocation that is killed has no cost to report; that attempt is either a non-pass (cap reached) or a void (§6), so its cost is never needed.
+
+Cost is used because it is the one figure v1.0 recorded consistently, and it reflects what the agent reads as well as what it writes.
+
+**Budget.** Each invocation has a cap on model responses and a 45-minute wall-clock cap. Reaching either ends the attempt as a non-pass, with no recovery cycle. The response cap is set by rule, not by judgement: four times the largest count seen in the shakedown's task 5 attempts (§10). **[verify]** that the agent supports such a cap.
 
 ## 9. Analysis
 
-Everything in this section is fixed at the freeze.
+Everything in this section is fixed at the freeze, as a committed script.
 
-**The test.** For each task, TypeORM's attempts are compared with the pooled attempts of the other three tools on the primary outcome. A one-sided permutation test, stratified by task, on rank sums. Significance level 0.05.
+**The tests.** Three one-sided permutation tests on the primary outcome, each stratified by task: TypeORM against Prisma, against Drizzle, and against Kysely. Rank sums with mid-ranks for ties. Significance level 0.05 each. TypeORM must beat each comparator, so no correction is applied. A pooled comparison is not enough: it could be driven by one cheap comparator.
 
-**The effect size.** For each task, TypeORM's median cost to pass divided by the median of the other three tools pooled. The five ratios are reported individually and as a median, with a bootstrap interval that resamples attempts within task.
+**The effect size.** For each task, TypeORM's median cost to pass divided by the median of the other three tools' attempts pooled. The headline figure is the median of the five task ratios. Its interval is a 95% percentile bootstrap with 10,000 resamples, resampling attempts within each tool-and-task cell. If both medians for a task are infinite, that task is left out of the ratio and reported.
 
 **The verdict,** decided by these rules and nothing else:
 
 | Verdict | Condition |
 |---|---|
-| Replicated | Test is significant **and** the median ratio is 1.5 or more |
-| Not replicated | The upper end of the ratio's interval is below 1.25 |
+| Large gap | All three tests significant **and** the headline ratio is 1.5 or more |
+| No large gap | The upper end of the ratio's interval is below 1.5 |
 | Inconclusive | Anything else |
 
-v1.0's ratio was about 1.9 on cost per run.
+"No large gap" means a gap of 1.5 times or more is ruled out. It does not mean no gap. If the tests are significant but the interval sits below 1.5, the report says there is a smaller gap and gives its size.
 
-**Reported without testing:** unaided and recovered pass rates per tool and task; token and time figures; comparisons among Prisma, Drizzle and Kysely; results per tool version if versions varied. These are descriptive. No tool is labelled better or worse on them.
+**What this design can detect.** A simulation of this test and rule, using the spread seen in v1.0, suggests: with a true ratio of 1.9, "inconclusive" in roughly 1 case in 10; with a true ratio of 1.5, about half; with no gap, "no large gap" in roughly 4 to 9 cases in 10, depending on how noisy the attempts are. These are approximate. The simulation is re-run against the final script and committed before the freeze.
 
-**Presentation.** Every attempt is plotted, per task and tool. There is no composite score and no ranking.
+**Sensitivity analyses,** also fixed in advance and reported beside the main result. None of them can change the verdict:
 
-**Failures.** Each attempt that fails unaided is read and given one cause by one person, using a short published guide: nonexistent API, outdated API, configuration, logic, contract miss, budget, or task defect. If a task defect is found after the freeze, it is reported as a deviation and that task is analysed both with and without.
+- Every void counted as a non-pass.
+- Flagged sessions removed.
+- Any task found defective after the freeze removed.
+- Unaided cost only, with unaided failures as non-passes.
+
+**Reported without testing:** pass rates, tokens, time and web use per tool and task; comparisons among the three comparators; results by tool version if versions varied. No tool is labelled better or worse on these.
+
+**Presentation.** Every attempt is plotted, per task and tool. No composite score and no ranking.
+
+**Failures.** Each attempt that fails unaided is read and given one cause by one person, using a guide frozen with the design: nonexistent API, outdated API, configuration, logic, contract miss, budget, or task defect.
 
 ## 10. Order of work and the freeze
 
-1. **Build.** Harness changes (§5–§8), corrected tests, reference apps, the broken solutions.
-2. **Shakedown.** A handful of attempts to check the harness and settle the **[verify]** items and cap values. Shakedown data is never analysed or published as results.
-3. **Freeze.** This document, the prompts, the tests' hash, the run order and the analysis script are committed and tagged. The tag is the pre-registration.
-4. **Run.** All 100 attempts. No analysis until all are done.
-5. **Report.** Results, every transcript, every log, the list of voids and deviations.
+1. **Build.** Harness changes (§5–§8), corrected tests, reference apps, broken solutions, the scripts for order, voids and analysis.
+2. **Shakedown, on Drizzle only.** Five attempts on task 5 and one on each other task. This checks the harness, settles the **[verify]** items and sets the response cap by the rule in §8. TypeORM is not run before the freeze, so no setting can be tuned with its behaviour in view. Shakedown data is never analysed or published as results.
+3. **Freeze.** The following are committed and tagged:
+   - this document, the prompts and the seed data file
+   - the tests (by hash; they stay private until the runs are done)
+   - the harness commit
+   - Node, PostgreSQL and agent versions, the reasoning-effort setting and the npm cutoff date
+   - the run order and seed
+   - the scripts for voids, sentinels and analysis, and the simulation
+   - the allowlists in §7, the rule for cleaning failure output, and the failure-cause guide
 
-Anything changed after the freeze is listed in the report as a deviation, with the reason.
+   The tag's commit hash is posted on the tracking issue the same day, so the date is recorded outside the repository.
+4. **Run.** All 100 attempts. No analysis until all are done.
+5. **Report.** The verdict, every attempt, transcript and log, and the lists of voids, flagged sessions and deviations.
+
+Anything changed after the freeze is listed in the report as a deviation, with the reason. A deviation cannot change which analysis decides the verdict.
 
 ## 11. Size
 
-- About 100 attempts plus roughly 20 sentinels and some re-runs. In v1.0 the setup task took 5 to 18 minutes. That suggests 20 to 30 hours of runs, spread over several nights. This is an estimate.
-- Build work is small next to a full benchmark: no per-tool starting states, four reference apps that mostly exist, five broken solutions.
+- About 100 attempts, roughly 20 sentinels, 10 shakedown attempts and some re-runs.
+- An attempt covers setup, the feature, verification and possibly recovery. Expect 15 to 25 minutes each, longer for TypeORM. That is 35 to 55 hours of runs and, at v1.0's rates, several hundred dollars of API-equivalent usage. These are estimates.
+- On a subscription the usage limit, not the hours, sets the pace. Expect weeks, and expect rate-limit voids.
+- Build work is larger than "small": the harness changes for independent attempts and isolation, four reference apps that need real rework, and new tests.
+- Most likely to go wrong: usage-limit voids, a forced agent update mid-study, and setup-script failures dominating unaided results.
 
 ## 12. Publishing
 
@@ -189,16 +251,18 @@ Anything changed after the freeze is listed in the report as a deviation, with t
 ## 13. Limits, to be published with the result
 
 - One agent, one model, one framework version, one date.
-- Five tasks that all include setup. The study measures cold-start cost with different features, not ongoing work in a codebase that already uses the tool.
-- Next.js 14 is no longer current. It is kept to stay close to v1.0.
-- Twenty-five attempts per tool. A modest difference may come out inconclusive.
+- A different model from v1.0. The study cannot confirm or refute v1.0.
+- Five tasks that share a base. The study measures cold-start cost with different features, not ongoing work in a codebase that already uses the tool.
+- Next.js 14 is no longer current. It is kept so that the starter app is unchanged.
+- Twenty-five attempts per tool. A gap near 1.5 times is likely to come out inconclusive.
+- Only API routes are tested. Pages are not.
 - Reference apps descend from agent-written v1.0 output. They are used only to prove the tests.
-- The network is not restricted. Leak checks catch direct fetches of this repository, not every route.
+- The network is not restricted. Leak checks catch direct fetches of this repository and reads outside the workspace, not every route.
 - Results describe the tool versions installed on the run dates.
 
 ## 14. What comes after
 
 Decided only once the verdict is in.
 
-- **Replicated:** widen in steps, re-using this harness. More tools; tasks in codebases that already use the tool; a second model; then other categories. Each step gets its own frozen design.
-- **Not replicated or inconclusive:** publish that, correct the v1.0 README, and decide whether a different question is worth asking.
+- **Large gap:** widen in steps, re-using this harness. More tools; tasks in codebases that already use the tool; a second model; then other categories. Each step gets its own frozen design.
+- **No large gap or inconclusive:** publish that. Add a note to the v1.0 README that the gap was not found on a current model under controlled conditions, without claiming what caused it in v1.0. Then decide whether a different question is worth asking.
