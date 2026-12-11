@@ -1,5 +1,6 @@
 import { execFileSync, execSync } from "child_process";
 import fs from "fs";
+import os from "os";
 import path from "path";
 import chalk from "chalk";
 import type { Task, TaskResult, BenchmarkRun, AgentMetrics, CycleDetail, DiffStats, TestRunResults, TestDetail } from "./types.js";
@@ -13,7 +14,7 @@ const BUILD_TIMEOUT = 2 * 60 * 1000; // 2 minutes
 const TEST_TIMEOUT = 3 * 60 * 1000; // 3 minutes
 const ERROR_BUDGET = 3000; // total chars budget for truncated error output (weighted toward head)
 const BENCHMARK_PORT = parseInt(process.env.BENCHMARK_PORT || "3000", 10);
-const PGUSER = process.env.PGUSER || "postgres";
+const PGUSER = process.env.PGUSER || os.userInfo().username;
 
 // ---------------------------------------------------------------------------
 // Debug logger — writes verbose output to benchmark-debug.log in the toolDir
@@ -726,7 +727,7 @@ export async function autoRun(options: AutoRunOptions): Promise<void> {
     process.exit(1);
   }
 
-  const toolDir = path.resolve(root, "runs", category, tool);
+  const toolDir = path.resolve(root, "runs", "v1.0", category, tool);
   const starterDir = path.resolve(root, categoryDef.starterAppPath || "starter-app");
   const testsDir = path.resolve(root, "cli", "tests");
   const tasks = categoryDef.tasks;
@@ -905,7 +906,7 @@ export async function autoRun(options: AutoRunOptions): Promise<void> {
   debugLog(`Cycle log: ${cycleLogPath}`);
 
   // Generate scorecard — collect all runs (multi-run aware)
-  const scorecardDir = path.resolve(root, "runs", category);
+  const scorecardDir = path.resolve(root, "runs", "v1.0", category);
   const allRunsMap = loadAllRuns(scorecardDir);
   // Ensure current run is included in its tool's run list
   const toolRuns = allRunsMap.get(tool) ?? [];
@@ -968,7 +969,7 @@ function extractMetricFromHead(stdout: string, wallTimeMs: number): AgentMetrics
 
 export async function backfillMetrics(options: { category: string; root?: string }): Promise<void> {
   const root = options.root || process.cwd();
-  const categoryDir = path.resolve(root, "runs", options.category);
+  const categoryDir = path.resolve(root, "runs", "v1.0", options.category);
 
   if (!fs.existsSync(categoryDir)) {
     console.error(chalk.red(`Category directory not found: ${categoryDir}`));

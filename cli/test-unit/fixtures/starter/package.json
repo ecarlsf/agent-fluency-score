@@ -1,0 +1,10 @@
+{
+  "name": "fixture-app",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "db:setup": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -c \"create table if not exists items (id serial primary key)\"",
+    "build": "node -e \"process.exit(0)\"",
+    "dev": "node server.mjs"
+  }
+}

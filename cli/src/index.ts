@@ -18,8 +18,8 @@ program
   .version("0.1.0");
 
 program
-  .command("setup")
-  .description("Prepare a tool directory for benchmarking")
+  .command("legacy-setup")
+  .description("[v1.0 legacy] Prepare a tool directory for benchmarking")
   .requiredOption("-c, --category <name>", "benchmark category (e.g., auth)")
   .requiredOption("-t, --tool <name>", "tool to benchmark (e.g., clerk)")
   .option("--root <path>", "project root directory", defaultRoot)
@@ -37,15 +37,15 @@ program
       process.exit(1);
     }
 
-    const runsDir = path.join(opts.root, "runs");
+    const runsDir = path.join(opts.root, "runs", "v1.0");
     const starterDir = path.join(opts.root, category.starterAppPath || "starter-app");
 
     await setup(category, opts.tool, runsDir, starterDir);
   });
 
 program
-  .command("run")
-  .description("Run a benchmark interactively")
+  .command("legacy-run")
+  .description("[v1.0 legacy] Run a benchmark interactively")
   .requiredOption("-c, --category <name>", "benchmark category (e.g., auth)")
   .requiredOption("-t, --tool <name>", "tool to benchmark (e.g., clerk)")
   .option("--root <path>", "project root directory", defaultRoot)
@@ -63,14 +63,14 @@ program
       process.exit(1);
     }
 
-    const runsDir = path.join(opts.root, "runs");
+    const runsDir = path.join(opts.root, "runs", "v1.0");
 
     await run(category, opts.tool, runsDir);
   });
 
 program
-  .command("scorecard")
-  .description("Generate comparison scorecard from completed runs")
+  .command("legacy-scorecard")
+  .description("[v1.0 legacy] Generate comparison scorecard from completed runs")
   .requiredOption("-c, --category <name>", "benchmark category (e.g., auth)")
   .option("--root <path>", "project root directory", defaultRoot)
   .action(async (opts) => {
@@ -81,13 +81,13 @@ program
       process.exit(1);
     }
 
-    const runsDir = path.join(opts.root, "runs");
+    const runsDir = path.join(opts.root, "runs", "v1.0");
     await scorecard(opts.category, runsDir);
   });
 
 program
-  .command("auto-run")
-  .description("Run a fully automated benchmark (no human intervention)")
+  .command("legacy-auto-run")
+  .description("[v1.0 legacy] Run a fully automated benchmark (no human intervention)")
   .requiredOption("-c, --category <name>", "benchmark category (e.g., auth)")
   .requiredOption("-t, --tool <name>", "tool to benchmark (e.g., clerk)")
   .option("--root <path>", "project root directory", defaultRoot)
@@ -106,7 +106,7 @@ program
 
     if (totalRuns > 1) {
       // Multi-run mode: count completed runs, execute remaining
-      const toolDir = path.join(opts.root, "runs", opts.category, opts.tool);
+      const toolDir = path.join(opts.root, "runs", "v1.0", opts.category, opts.tool);
       const completedRuns = countCompletedRuns(toolDir);
       const remaining = Math.max(0, totalRuns - completedRuns);
 
@@ -142,8 +142,8 @@ program
   });
 
 program
-  .command("backfill")
-  .description("Backfill metrics from existing cycle logs into benchmark data and scorecard")
+  .command("legacy-backfill")
+  .description("[v1.0 legacy] Backfill metrics from existing cycle logs into benchmark data and scorecard")
   .requiredOption("-c, --category <name>", "benchmark category (e.g., auth)")
   .option("--root <path>", "project root directory", defaultRoot)
   .action(async (opts) => {
@@ -161,12 +161,37 @@ program
   .action(async (opts) => {
     const fs = await import("fs");
     const { generateAggregateReport } = await import("./scorecard.js");
-    const runsDir = path.join(opts.root, "runs");
+    const runsDir = path.join(opts.root, "runs", "v1.0");
     const report = generateAggregateReport(runsDir);
     const outPath = path.join(runsDir, "AGGREGATE.md");
     fs.writeFileSync(outPath, report);
     console.log(report);
     console.log(chalk.green(`Written to ${outPath}`));
+  });
+
+program
+  .command("attempt")
+  .description("Run exactly one attempt: one (tool, task, repetition), fresh workspace, database and agent session")
+  .requiredOption("-c, --category <name>", "benchmark category (e.g., orm)")
+  .requiredOption("-t, --tool <name>", "tool to benchmark (e.g., drizzle)")
+  .requiredOption("--task <n>", "task number")
+  .requiredOption("--rep <n>", "repetition number")
+  .option("--model <id>", "model id to pin (required)")
+  .option("--effort <level>", "reasoning effort passed to the agent (low, medium, high, xhigh, max)")
+  .option("--max-responses <n>", "cap on model responses per invocation")
+  .option("--wall-clock-minutes <n>", "wall-clock cap per invocation, minutes", "45")
+  .option("--work-root <path>", "directory for workspaces; must be outside the repo (env AFS_WORK_ROOT)")
+  .option("--starter-dir <path>", "override the starter app directory (for harness checks with a fixture app)")
+  .option("--tests-dir <path>", "directory with task<N>/manifest.json test suites (env AFS_TESTS_DIR)")
+  .option("--runs-root <path>", "where attempt logs go (default <root>/runs/v2)")
+  .option("--root <path>", "repository root", defaultRoot)
+  .option("--agent <kind>", "agent adapter: claude or stub", "claude")
+  .option("--stub-script <file>", "JSON script for --agent stub")
+  .option("--keep-database", "do not drop the attempt database at the end", false)
+  .option("--remove-workspace", "delete the workspace at the end", false)
+  .action(async (opts) => {
+    const { runAttemptCommand } = await import("./harness/cli.js");
+    await runAttemptCommand(opts);
   });
 
 program
