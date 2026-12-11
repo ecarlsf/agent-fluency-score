@@ -56,9 +56,7 @@ export class StubAgent implements AgentAdapter {
         resolve(session.finish({ code, signal }));
       };
       const cap = (kind: "responses" | "wallclock") => {
-        if (session.capKind) return;
-        session.capKind = kind;
-        session.note("cap_reached", { kind });
+        if (!session.requestCap(kind)) return;
         end("SIGTERM", null);
       };
       const wall = setTimeout(() => cap("wallclock"), req.wallClockMs);

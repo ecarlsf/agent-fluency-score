@@ -23,9 +23,9 @@ import fs from "fs";
 import net from "net";
 import path from "path";
 import { runCmd } from "./shell.js";
-import { resetDb } from "./db.js";
+import type { Isolation } from "./isolation.js";
 import { stopProcessesInside } from "./shell.js";
-import type { Verification, VerifyStep } from "./record.js";
+import type { Verification, VerifyStep, Warmup } from "./record.js";
 
 export interface Phase {
   name: string;
@@ -33,11 +33,21 @@ export interface Phase {
   restartBefore?: boolean;
   timeoutMs?: number;
 }
-export interface Manifest { phases: Phase[] }
+export interface Manifest {
+  /** Paths (e.g. "/api/projects") requested once, after each app start, before any phase runs. */
+  warmup?: string[];
+  phases: Phase[];
+}
+
+/** Fixed limit for each warm-up request. Warm-up is outside every test timeout. */
+export const WARMUP_TIMEOUT_MS = 120_000;
+/** Last part of the app's server log kept for the recovery message. */
+export const SERVER_LOG_TAIL_CHARS = 3000;
 
 export interface VerifyOptions {
   workspace: string;
-  databaseName: string;
+  neutralId: string;
+  isolation: Isolation;
   databaseUrl: string;
   testsDir: string;
   taskId: number;
@@ -50,6 +60,8 @@ export interface VerifyOutcome {
   verification: Verification;
   /** Raw output of the failing step, for the cleaning function. Empty when passed. */
   failureOutput: string;
+  /** End of the app's server log, raw. Set when the tests step failed. */
+  serverLogTail: string;
 }
 
 export function loadManifest(testsDir: string, taskId: number): Manifest {
@@ -57,6 +69,9 @@ export function loadManifest(testsDir: string, taskId: number): Manifest {
   if (!fs.existsSync(p)) throw new Error(`No test manifest for task ${taskId}: ${p}`);
   const m = JSON.parse(fs.readFileSync(p, "utf-8")) as Manifest;
   if (!Array.isArray(m.phases) || m.phases.length === 0) throw new Error(`Manifest has no phases: ${p}`);
+  if (m.warmup !== undefined && (!Array.isArray(m.warmup) || m.warmup.some((w) => typeof w !== "string" || !w.startsWith("/")))) {
+    throw new Error(`"warmup" in ${p} must be an array of paths starting with /`);
+  }
   for (const ph of m.phases) {
     if (!ph.name || !Array.isArray(ph.command) || ph.command.length === 0) {
       throw new Error(`Bad phase in ${p}: each phase needs "name" and a non-empty "command" array`);
@@ -100,9 +115,12 @@ class AppProcess {
 
   async start(timeoutMs: number): Promise<boolean> {
     this.exited = false;
-    this.child = spawn("npm", ["run", "dev"], {
+    const w = this.o.isolation.wrapVerifyCommand?.("dev", "npm", ["run", "dev"], {
+      workspace: this.o.workspace, neutralId: this.o.neutralId, databaseUrl: this.o.databaseUrl, port: this.port,
+    }) ?? { command: "npm", args: ["run", "dev"] };
+    this.child = spawn(w.command, w.args, {
       cwd: this.o.workspace,
-      env: { ...process.env, ...this.env, PORT: String(this.port) },
+      env: { ...process.env, ...this.env, ...(w as any).env, PORT: String(this.port) },
       stdio: ["ignore", "pipe", "pipe"],
       detached: true,
     });
@@ -110,8 +128,10 @@ class AppProcess {
     this.child.stdout!.on("data", add);
     this.child.stderr!.on("data", add);
     this.child.on("close", () => { this.exited = true; });
-    return waitForHttp(`http://127.0.0.1:${this.port}/`, timeoutMs, () => !this.exited);
+    return waitForHttp(`${this.base()}/`, timeoutMs, () => !this.exited);
   }
+
+  base(): string { return this.o.isolation.appBaseUrl?.(this.port) ?? `http://127.0.0.1:${this.port}`; }
 
   async stop(): Promise<void> {
     const pid = this.child?.pid;
@@ -132,12 +152,15 @@ export async function verify(o: VerifyOptions): Promise<VerifyOutcome> {
   const log = (title: string, body: string) =>
     fs.appendFileSync(o.logFile, `\n===== ${title} =====\n${body}\n`);
   const baseEnv: NodeJS.ProcessEnv = {
-    DATABASE_URL: o.databaseUrl, CI: "1", NEXT_TELEMETRY_DISABLED: "1", FORCE_COLOR: "0",
+    DATABASE_URL: o.databaseUrl, TZ: "UTC", CI: "1", NEXT_TELEMETRY_DISABLED: "1", FORCE_COLOR: "0",
   };
 
   let failedStep: string | null = null;
   let failedPhase: string | null = null;
   let failureOutput = "";
+  let serverLogTail = "";
+  let harnessFault = false;
+  const warmups: Warmup[] = [];
   let app: AppProcess | null = null;
 
   const fail = (step: string, output: string, phase?: string) => {
@@ -155,11 +178,13 @@ export async function verify(o: VerifyOptions): Promise<VerifyOutcome> {
     // 2. fresh database
     const t2 = Date.now();
     try {
-      resetDb(o.databaseName);
+      await o.isolation.dropDatabase({ neutralId: o.neutralId });
+      await o.isolation.createDatabase({ neutralId: o.neutralId });
       record({ name: "db_reset", ok: true, exitCode: 0, timedOut: false, durationMs: Date.now() - t2 });
     } catch (e: any) {
       record({ name: "db_reset", ok: false, exitCode: null, timedOut: false, durationMs: Date.now() - t2 });
       log("db_reset", String(e.stderr ?? e.message));
+      harnessFault = true;
       fail("db_reset", String(e.stderr ?? e.message));
       return finish();
     }
@@ -169,7 +194,10 @@ export async function verify(o: VerifyOptions): Promise<VerifyOutcome> {
       ["db_setup", "db:setup", t.dbSetupMs],
       ["build", "build", t.buildMs],
     ] as const) {
-      const r = await runCmd("npm", ["run", script], { cwd: o.workspace, env: baseEnv, timeoutMs });
+      const w = o.isolation.wrapVerifyCommand?.(name, "npm", ["run", script], {
+        workspace: o.workspace, neutralId: o.neutralId, databaseUrl: o.databaseUrl,
+      }) ?? { command: "npm", args: ["run", script] };
+      const r = await runCmd(w.command, w.args, { cwd: o.workspace, env: { ...baseEnv, ...(w as any).env }, timeoutMs });
       log(`${name} (npm run ${script}) exit=${r.exitCode} timedOut=${r.timedOut}`, r.output);
       const ok = r.exitCode === 0 && !r.timedOut;
       record({ name, ok, exitCode: r.exitCode, timedOut: r.timedOut, durationMs: r.durationMs });
@@ -189,6 +217,8 @@ export async function verify(o: VerifyOptions): Promise<VerifyOutcome> {
     record({ name: "start_app", ok: up, exitCode: null, timedOut: false, durationMs: Date.now() - t5 });
     if (!up) { fail("start_app", app.output || "The app did not respond on its port."); return finish(); }
 
+    await warm(manifest, undefined);
+
     for (const phase of manifest.phases) {
       if (phase.restartBefore) {
         const tr = Date.now();
@@ -198,12 +228,13 @@ export async function verify(o: VerifyOptions): Promise<VerifyOutcome> {
         log(`restart before phase ${phase.name}`, app.output);
         record({ name: "restart_app", ok, exitCode: null, timedOut: false, durationMs: Date.now() - tr, phase: phase.name });
         if (!ok) { fail("start_app", app.output || "The app did not respond after restart.", phase.name); return finish(); }
+        await warm(manifest, phase.name);
       }
       const [cmd, ...args] = phase.command;
       const r = await runCmd(cmd, args, {
         cwd: path.join(o.testsDir, `task${o.taskId}`),
         env: {
-          ...baseEnv, BASE_URL: `http://127.0.0.1:${port}`, APP_DIR: o.workspace,
+          ...baseEnv, BASE_URL: app.base(), APP_DIR: o.workspace,
           TASK: String(o.taskId), PHASE: phase.name,
         },
         timeoutMs: phase.timeoutMs ?? t.defaultPhaseMs,
@@ -211,16 +242,38 @@ export async function verify(o: VerifyOptions): Promise<VerifyOutcome> {
       log(`tests phase ${phase.name} exit=${r.exitCode} timedOut=${r.timedOut}`, r.output);
       const ok = r.exitCode === 0 && !r.timedOut;
       record({ name: "tests", ok, exitCode: r.exitCode, timedOut: r.timedOut, durationMs: r.durationMs, phase: phase.name });
-      if (!ok) { fail("tests", r.output, phase.name); return finish(); }
+      if (!ok) {
+        fail("tests", r.output, phase.name);
+        serverLogTail = app.output.slice(-SERVER_LOG_TAIL_CHARS);
+        log("app server log at failure", app.output);
+        return finish();
+      }
     }
     return finish();
   } catch (e: any) {
     log("verify_error", String(e?.stack ?? e));
+    harnessFault = true;
     fail("verify_error", String(e?.message ?? e));
     return finish();
   } finally {
     if (app) await app.stop();
     await stopProcessesInside(o.workspace);
+  }
+
+  async function warm(manifest: Manifest, phase: string | undefined): Promise<void> {
+    for (const p of manifest.warmup ?? []) {
+      const t0 = Date.now();
+      let status: number | null = null;
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), WARMUP_TIMEOUT_MS);
+        const res = await fetch(`${app!.base()}${p}`, { signal: ctrl.signal });
+        status = res.status;
+        await res.arrayBuffer();
+        clearTimeout(timer);
+      } catch { /* recorded as status null */ }
+      warmups.push({ path: p, status, durationMs: Date.now() - t0, afterRestartBefore: phase ?? null });
+    }
   }
 
   function finish(): VerifyOutcome {
@@ -234,8 +287,11 @@ export async function verify(o: VerifyOptions): Promise<VerifyOutcome> {
         failedPhase,
         steps,
         logFile: path.basename(o.logFile),
+        harnessFault,
+        warmups,
       },
       failureOutput,
+      serverLogTail,
     };
   }
 }

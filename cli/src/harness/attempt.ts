@@ -8,8 +8,8 @@ import path from "path";
 import os from "os";
 import type { AgentAdapter, InvocationResult } from "./agent.js";
 import { sumCosts } from "./agent.js";
-import { createDb, databaseUrl, dbNameForAttempt, dropDb, postgresVersion } from "./db.js";
-import { defaultIsolation, type Isolation } from "./isolation.js";
+import { hostTestIsolation, type Isolation } from "./isolation.js";
+import { checkToolUse, TOOL_PACKAGES } from "./toolcheck.js";
 import { SCHEMA_VERSION, type AttemptRecord, type InvocationRecord } from "./record.js";
 import { stopProcessesInside, tryExec } from "./shell.js";
 import { readInstalledVersions } from "./tools.js";
@@ -39,6 +39,8 @@ export interface AttemptOptions {
   /** e.g. <repo>/runs/v2 ; attempt files go in <runsRoot>/<category>/<tool>/task<n>/rep<n>/ */
   runsRoot: string;
   testsDir: string;
+  /** Packages that count as "the tool" for the recorded (never scored) tool-use check. */
+  toolPackages?: string[];
   keepDatabase?: boolean;
   removeWorkspace?: boolean;
   verifyTimeouts?: { dbSetupMs?: number; buildMs?: number; appStartMs?: number; defaultPhaseMs?: number };
@@ -62,6 +64,15 @@ export function assertWorkRootOutsideRepo(workRoot: string, repoRoot: string): v
   if (isInside(realpathLoose(workRoot), realpathLoose(repoRoot))) {
     throw new Error(`Work root must be outside the repository: ${workRoot} is inside ${repoRoot}`);
   }
+}
+
+/** Random id for anything the agent can see (workspace folder, database name). No tool, task or repetition in it. */
+export function newNeutralId(): string {
+  return crypto.randomBytes(5).toString("hex");
+}
+
+export function isUtc(tz: string | null): boolean {
+  return tz !== null && /^(utc|etc\/utc|etc\/uct|uct|etc\/zulu|zulu|etc\/gmt|gmt)$/i.test(tz.trim());
 }
 
 export function newAttemptId(tool: string, task: number, rep: number, now = new Date()): string {
@@ -127,20 +138,27 @@ export function recoveryPrompt(failedStep: string, cleanedOutput: string): strin
 export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
   if (!o.model) throw new Error("--model is required: refusing to run an attempt without a pinned model");
   const log = o.log ?? (() => {});
-  const isolation = o.isolation ?? defaultIsolation;
+  const isolation = o.isolation ?? hostTestIsolation;
   const wallClockMs = o.wallClockMs ?? DEFAULT_WALL_CLOCK_MS;
 
   fs.mkdirSync(o.workRoot, { recursive: true });
   assertWorkRootOutsideRepo(o.workRoot, o.repoRoot);
+  let preflightOk: boolean | null = null;
+  if (isolation.preflight) {
+    const pf = await isolation.preflight();
+    preflightOk = pf.ok;
+    if (!pf.ok) throw new Error(`Isolation pre-flight failed:\n- ${pf.problems.join("\n- ")}`);
+  }
 
   const attemptDir = path.join(o.runsRoot, o.category, o.tool, `task${o.taskId}`, `rep${o.rep}`);
   fs.mkdirSync(attemptDir, { recursive: true });
   archivePrevious(attemptDir);
 
   const attemptId = newAttemptId(o.tool, o.taskId, o.rep);
-  const dbName = dbNameForAttempt(attemptId);
-  const workspace = path.join(fs.realpathSync(o.workRoot), attemptId, "app");
-  const dbUrl = databaseUrl(dbName);
+  const neutralId = newNeutralId();
+  let dbName = "";
+  let dbUrl = "";
+  const workspace = path.join(fs.realpathSync(o.workRoot), neutralId, "app");
   const starterRel = path.relative(o.repoRoot, o.starterDir);
   const git = gitInfo(o.repoRoot, starterRel);
   const startedAt = new Date();
@@ -159,6 +177,7 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
     environment: {
       node: process.version,
       postgres: null,
+      postgresTimezone: null,
       os: `${os.platform()} ${os.release()} ${os.arch()}`,
       starterAppGitHash: git.starterHash,
       starterAppTreeHash: git.starterTree,
@@ -166,14 +185,16 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
       harnessGitHash: git.head,
       harnessDirty: git.harnessDirty,
     },
-    workspace: { path: workspace, database: dbName },
+    workspace: { path: workspace, database: "", neutralId },
+    isolation: { name: isolation.name, testDefault: isolation.isTestDefault, preflightOk, outsidePaths: null },
+    toolUse: null,
     startedAt: startedAt.toISOString(),
     endedAt: null,
     invocations: [],
     verifications: [],
     outcome: {
       unaided: null, recovered: null, cyclesUsed: 0, passed: null, costUsd: null, costComplete: null,
-      costToPass: null, capReached: false, capKind: null, capInvocation: null, endReason: null,
+      costToPass: null, capReached: false, capKind: null, capInvocation: null, endReason: null, harnessError: false,
     },
     totals: {
       modelResponses: 0, toolCalls: {}, webSearches: 0, webFetches: 0, fetchedUrls: [],
@@ -221,7 +242,7 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
     const stderrFile = `stderr-inv${n}.txt`;
     log(`invocation ${n} (${kind}) ...`);
     const res = await o.agent.invoke({
-      prompt, cwd: workspace, sessionId, model: o.model, effort: o.effort ?? null,
+      prompt, cwd: workspace, neutralId, sessionId, model: o.model, effort: o.effort ?? null,
       maxResponses: o.maxResponses ?? null, wallClockMs,
       transcriptPath: path.join(attemptDir, transcriptFile),
       stderrPath: path.join(attemptDir, stderrFile),
@@ -253,7 +274,7 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
 
   const doVerify = async () => {
     const out = await verify({
-      workspace, databaseName: dbName, databaseUrl: dbUrl, testsDir: o.testsDir, taskId: o.taskId,
+      workspace, neutralId, isolation, databaseUrl: dbUrl, testsDir: o.testsDir, taskId: o.taskId,
       logFile: path.join(attemptDir, `verify-after-inv${invocationIndex}.log`),
       afterInvocation: invocationIndex, timeouts: o.verifyTimeouts,
     });
@@ -265,12 +286,19 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
 
   try {
     rec.agent.cliVersion = await o.agent.version().catch(() => null);
-    rec.environment.postgres = postgresVersion();
+    rec.environment.postgres = await isolation.databaseServerVersion();
+    const handle = await isolation.createDatabase({ neutralId });
+    dbName = handle.databaseName;
+    dbUrl = handle.databaseUrl;
+    rec.workspace.database = dbName;
+    rec.environment.postgresTimezone = handle.timezone;
+    save();
+    if (!isUtc(handle.timezone)) {
+      throw new Error(`Refusing to run: the database timezone is "${handle.timezone}", not UTC.`);
+    }
     createWorkspace(o.starterDir, workspace);
     fs.writeFileSync(path.join(workspace, ".env"), `DATABASE_URL=${dbUrl}\n`);
-    try { dropDb(dbName); } catch { /* none yet */ }
-    createDb(dbName);
-    await isolation.prepareAttempt?.({ workspace, databaseUrl: dbUrl, attemptId });
+    await isolation.prepareAttempt?.({ workspace, databaseUrl: dbUrl, neutralId });
     save();
 
     const finishWith = (reason: string) => { rec.outcome.endReason = reason; };
@@ -283,7 +311,11 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
       finishWith(stop1);
     } else {
       let v = await doVerify();
-      if (v.verification.passed) {
+      if (v.verification.harnessFault) {
+        finishWith("harness_error");
+        rec.outcome.harnessError = true;
+        rec.harnessError = `verification failed in the harness at step ${v.verification.failedStep}: ${v.failureOutput.slice(0, 2000)}`;
+      } else if (v.verification.passed) {
         rec.outcome.unaided = "pass";
         rec.outcome.recovered = "n/a";
         finishWith("passed_unaided");
@@ -292,13 +324,20 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
         rec.outcome.recovered = "fail";
         let sessionId = first.sessionId;
         for (let cycle = 1; cycle <= MAX_RECOVERY_CYCLES; cycle++) {
-          const cleaned = isolation.cleanFailureOutput(v.failureOutput);
+          let cleaned = isolation.cleanFailureOutput(v.failureOutput);
+          if (v.serverLogTail) cleaned += `\n\nEnd of the app's server log:\n${isolation.cleanFailureOutput(v.serverLogTail)}`;
           const res = await invoke(recoveryPrompt(v.verification.failedStep!, cleaned), "recovery", sessionId);
           rec.outcome.cyclesUsed = cycle;
           const stop = stopReason(res);
           if (stop) { finishWith(stop); break; }
           sessionId = res.sessionId ?? sessionId;
           v = await doVerify();
+          if (v.verification.harnessFault) {
+            finishWith("harness_error");
+            rec.outcome.harnessError = true;
+            rec.harnessError = `verification failed in the harness at step ${v.verification.failedStep}: ${v.failureOutput.slice(0, 2000)}`;
+            break;
+          }
           if (v.verification.passed) {
             rec.outcome.recovered = "pass";
             finishWith("passed_recovered");
@@ -309,19 +348,27 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
       }
     }
 
-    rec.outcome.passed = rec.outcome.unaided === "pass" || rec.outcome.recovered === "pass";
-    rec.outcome.costToPass = rec.outcome.passed && rec.outcome.costComplete ? rec.outcome.costUsd : null;
+    if (rec.outcome.harnessError) {
+      // Not the agent's fault: no pass/fail verdict, so the attempt can be voided.
+      rec.outcome.passed = null;
+      rec.outcome.costToPass = null;
+    } else {
+      rec.outcome.passed = rec.outcome.unaided === "pass" || rec.outcome.recovered === "pass";
+      rec.outcome.costToPass = rec.outcome.passed && rec.outcome.costComplete ? rec.outcome.costUsd : null;
+    }
   } catch (e: any) {
     rec.harnessError = String(e?.stack ?? e);
     rec.outcome.endReason = "harness_error";
-    rec.outcome.passed = rec.outcome.passed ?? false;
-    rec.outcome.unaided = rec.outcome.unaided ?? "fail";
-    rec.outcome.recovered = rec.outcome.recovered ?? "n/a";
+    rec.outcome.harnessError = true;
+    rec.outcome.passed = null;
+    rec.outcome.costToPass = null;
   } finally {
     try { await stopProcessesInside(workspace); } catch { /* best effort */ }
     try { rec.installedVersions = readInstalledVersions(workspace); } catch { /* workspace missing */ }
-    try { await isolation.finishAttempt?.({ workspace, attemptId }); } catch { /* best effort */ }
-    if (!o.keepDatabase) { try { dropDb(dbName); } catch { /* best effort */ } }
+    try { rec.toolUse = checkToolUse(workspace, o.toolPackages ?? TOOL_PACKAGES[o.tool] ?? []); } catch { /* workspace missing */ }
+    try { rec.isolation.outsidePaths = (await isolation.reportOutsidePaths?.({ workspace, neutralId })) ?? null; } catch { /* best effort */ }
+    try { await isolation.finishAttempt?.({ workspace, neutralId }); } catch { /* best effort */ }
+    if (!o.keepDatabase && dbName) { try { await isolation.dropDatabase({ neutralId }); } catch { /* best effort */ } }
     if (o.removeWorkspace) { fs.rmSync(path.dirname(workspace), { recursive: true, force: true }); }
     rec.endedAt = new Date().toISOString();
     rec.totals.attemptWallMs = Date.now() - startedAt.getTime();

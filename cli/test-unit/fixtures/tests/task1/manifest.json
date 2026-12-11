@@ -1,4 +1,5 @@
 {
+  "warmup": ["/value", "/state"],
   "phases": [
     { "name": "check-value", "command": ["node", "check-value.mjs"] },
     { "name": "write-state", "command": ["node", "write-state.mjs"] },

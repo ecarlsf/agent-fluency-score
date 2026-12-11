@@ -18,6 +18,16 @@ npx tsx src/index.ts attempt -c orm -t drizzle --task 1 --rep 1 \
 
 One attempt is one (tool, task, repetition): a new workspace, a new database named from the attempt id, a new agent session. After the agent's first response the harness runs the verification procedure. If it fails, the failure output goes through `cleanFailureOutput` and is sent back in the same session, up to 3 times.
 
+## Isolation interface
+
+The harness takes everything environment-specific from the `Isolation` interface in `src/harness/isolation.ts`: create and drop the attempt database (and return its connection string and timezone), wrap the agent command, wrap the verification commands (`db_setup`, `build`, `dev`) so they can run inside an app container, give the URL the tests use, run a pre-flight check, report paths outside the workspace, and clean failure output. Only the random neutral id may reach anything the agent can see.
+
+The host implementation (`hostTestIsolation`) does none of this. It is a test default for the stub agent, and `attempt --agent <real>` refuses to run until a real implementation is wired.
+
+The agent, `db:setup`, `build` and `dev` run with `TZ=UTC`, and the harness refuses to run if the database reports a timezone other than UTC.
+
+The real adapter settles when the agent process exits, after a short drain of its output, then kills the agent's process group. A result event that arrived before any cap decides the outcome.
+
 The default `cleanFailureOutput` (`src/harness/isolation.ts`) replaces absolute paths with `<path>/<last segment>` and cuts the text to 4000 characters (two thirds head, one third tail). The isolation layer is expected to supply the final rule through the `Isolation` interface in the same file.
 
 The old v1.0 commands are kept as `legacy-*`. They read and write `runs/v1.0/`. `aggregate` regenerates `runs/v1.0/AGGREGATE.md`.

@@ -9,7 +9,7 @@ import { parseModelUsage, StreamSession, sumCosts } from "../src/harness/agent.j
 import { StubAgent, assistantEvent, resultEvent, type StubInvocation } from "../src/harness/stub-agent.js";
 import { buildClaudeArgs } from "../src/harness/claude-agent.js";
 import { defaultCleanFailureOutput, FAILURE_OUTPUT_MAX_CHARS } from "../src/harness/isolation.js";
-import { postgresReachable, dbNameForAttempt } from "../src/harness/db.js";
+import { postgresReachable } from "../src/harness/db.js";
 import { readInstalledVersions } from "../src/harness/tools.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -210,10 +210,6 @@ describe("workspace", () => {
     assert.deepEqual(fs.readdirSync(dest), ["package.json"]);
   });
 
-  test("database name comes from the attempt id and fits Postgres", () => {
-    assert.equal(dbNameForAttempt("drizzle-t1-r1-20261211T101500Z-3fa9c1"), "afs_drizzle_t1_r1_20261211t101500z_3fa9c1");
-    assert.ok(dbNameForAttempt("x".repeat(200)).length <= 63);
-  });
 });
 
 describe("measurement", () => {
@@ -229,7 +225,7 @@ describe("measurement", () => {
 
     const dir = tmp("ms");
     const s = new StreamSession({
-      prompt: "p", cwd: dir, sessionId: null, model: "claude-opus-4-6", effort: null, maxResponses: null, wallClockMs: 1000,
+      prompt: "p", cwd: dir, neutralId: "n", sessionId: null, model: "claude-opus-4-6", effort: null, maxResponses: null, wallClockMs: 1000,
       transcriptPath: path.join(dir, "t.jsonl"), stderrPath: path.join(dir, "e.txt"),
     });
     s.onLine(JSON.stringify({ ...assistantEvent({ id: "m1", model: "claude-opus-4-6", tools: [
@@ -266,7 +262,7 @@ describe("measurement", () => {
   test("an invocation with no result event has null cost and is 'killed'", () => {
     const dir = tmp("nr");
     const s = new StreamSession({
-      prompt: "p", cwd: dir, sessionId: null, model: "m", effort: null, maxResponses: null, wallClockMs: 1,
+      prompt: "p", cwd: dir, neutralId: "n", sessionId: null, model: "m", effort: null, maxResponses: null, wallClockMs: 1,
       transcriptPath: path.join(dir, "t"), stderrPath: path.join(dir, "e"),
     });
     s.onLine("not json");
@@ -305,7 +301,7 @@ describe("recovery text and agent arguments", () => {
 
   test("real adapter builds the expected command line (not executed)", () => {
     const args = buildClaudeArgs({
-      prompt: "hi", cwd: "/w", sessionId: "abc", model: "claude-opus-5-5", effort: "high", maxResponses: 50,
+      prompt: "hi", cwd: "/w", neutralId: "n", sessionId: "abc", model: "claude-opus-5-5", effort: "high", maxResponses: 50,
       wallClockMs: 1, transcriptPath: "t", stderrPath: "e",
     });
     assert.deepEqual(args, ["--resume", "abc", "-p", "hi", "--output-format", "stream-json", "--verbose",

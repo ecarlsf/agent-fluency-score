@@ -46,6 +46,10 @@ export async function runAttemptCommand(opts: any): Promise<void> {
     agent = new StubAgent(JSON.parse(fs.readFileSync(opts.stubScript, "utf-8")) as StubScript);
   } else fail(`Unknown --agent "${opts.agent}". Use claude or stub.`);
 
+  if (opts.agent === "claude") {
+    // The host implementation does no isolation. A real agent must not run on it.
+    fail("No isolation implementation is wired for a real agent yet. Run with --agent stub, or wire one from cli/src/isolation/.");
+  }
   const rec = await runAttempt({
     category: opts.category,
     tool: opts.tool,

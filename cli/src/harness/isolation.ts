@@ -3,20 +3,59 @@
  * The harness calls only these members. The defaults here do no isolation.
  */
 
+import { databaseTimezone, databaseUrl, dropDb, postgresVersion, resetDb, setDbTimezoneUtc } from "./db.js";
+
+export interface DatabaseHandle {
+  databaseName: string;
+  /** Connection string written to the workspace .env and given to every verification command. */
+  databaseUrl: string;
+  /** `show timezone` as seen by a connection to this database. The harness refuses anything but UTC. */
+  timezone: string | null;
+}
+
+export interface VerifyCommandContext {
+  workspace: string;
+  neutralId: string;
+  databaseUrl: string;
+  /** Port the harness expects the dev server on (kind "dev" only). */
+  port?: number;
+}
+
+/**
+ * What the harness needs from an isolation layer. A real implementation must
+ * provide the database, the agent wrapper and the verification wrapper so the
+ * agent and the app run where the study says they run. Only the neutral id
+ * (random, no tool/task/rep) may appear in anything the agent can see.
+ */
 export interface Isolation {
+  readonly name: string;
+  /** True for the host implementation below. The `attempt` command refuses it for a real agent. */
+  readonly isTestDefault: boolean;
   /**
    * Turn raw build/test failure output into the text sent back to the agent.
    * Must be deterministic. The final rule is supplied by the isolation layer.
    */
   cleanFailureOutput(text: string): string;
+  /** Check what can be checked before the first attempt. Problems abort the attempt. */
+  preflight?(): Promise<{ ok: boolean; problems: string[] }>;
+  databaseServerVersion(): Promise<string | null>;
+  /** Create the attempt database (dropping any old one of that name) and return its connection details. */
+  createDatabase(ctx: { neutralId: string }): Promise<DatabaseHandle>;
+  dropDatabase(ctx: { neutralId: string }): Promise<void>;
   /** Extra environment variables for the agent process. */
   agentEnv?(): Record<string, string>;
-  /** Wrap the agent command, e.g. to run it as another OS user. */
-  wrapAgentSpawn?(command: string, args: string[]): { command: string; args: string[] };
+  /** Wrap the agent command, e.g. to run it inside a container or as another OS user. */
+  wrapAgentSpawn?(command: string, args: string[], ctx: { workspace: string; neutralId: string }): { command: string; args: string[] };
+  /** Wrap a verification command (db_setup, build, dev) so it runs inside the app container. */
+  wrapVerifyCommand?(kind: "db_setup" | "build" | "dev", command: string, args: string[], ctx: VerifyCommandContext): { command: string; args: string[]; env?: Record<string, string> };
+  /** URL the test commands use to reach the app. Default http://127.0.0.1:<port>. */
+  appBaseUrl?(port: number): string;
   /** Called once after the workspace and database exist, before the first invocation. */
-  prepareAttempt?(ctx: { workspace: string; databaseUrl: string; attemptId: string }): Promise<void> | void;
+  prepareAttempt?(ctx: { workspace: string; databaseUrl: string; neutralId: string }): Promise<void> | void;
+  /** Paths outside the workspace the agent touched, as seen by the isolation layer. Recorded, never scored. */
+  reportOutsidePaths?(ctx: { workspace: string; neutralId: string }): Promise<string[]> | string[];
   /** Called once after the last invocation and verification, before cleanup. */
-  finishAttempt?(ctx: { workspace: string; attemptId: string }): Promise<void> | void;
+  finishAttempt?(ctx: { workspace: string; neutralId: string }): Promise<void> | void;
 }
 
 export const FAILURE_OUTPUT_MAX_CHARS = 4000;
@@ -37,6 +76,20 @@ export function defaultCleanFailureOutput(text: string): string {
   return `${noPaths.slice(0, head)}\n... [${cut} characters cut] ...\n${noPaths.slice(-tail)}`;
 }
 
-export const defaultIsolation: Isolation = {
+/**
+ * Host implementation: no isolation at all. It exists so the harness can be
+ * tested with the stub agent. Do not use it with a real agent.
+ */
+export const hostTestIsolation: Isolation = {
+  name: "host-test-default",
+  isTestDefault: true,
   cleanFailureOutput: defaultCleanFailureOutput,
+  async databaseServerVersion() { return postgresVersion(); },
+  async createDatabase({ neutralId }) {
+    const databaseName = `db_${neutralId}`;
+    resetDb(databaseName);
+    setDbTimezoneUtc(databaseName);
+    return { databaseName, databaseUrl: databaseUrl(databaseName), timezone: databaseTimezone(databaseName) };
+  },
+  async dropDatabase({ neutralId }) { dropDb(`db_${neutralId}`); },
 };

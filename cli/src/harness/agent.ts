@@ -14,6 +14,8 @@ export interface InvocationRequest {
   prompt: string;
   /** Workspace directory the agent works in. */
   cwd: string;
+  /** Random id with no tool, task or repetition in it; names the workspace folder. */
+  neutralId: string;
   /** Session to resume, or null for a fresh session. */
   sessionId: string | null;
   model: string;
@@ -108,6 +110,20 @@ export class StreamSession {
   private sessionId: string | null = null;
   private result: any = null;
   capKind: CapKind | null = null;
+
+  get resultSeen(): boolean { return this.result !== null; }
+
+  /**
+   * Ask for a cap to end the invocation. Returns false (and records nothing) if a
+   * result event already arrived or a cap is already set: a result that came
+   * before any cap decides the outcome.
+   */
+  requestCap(kind: CapKind): boolean {
+    if (this.result !== null || this.capKind) return false;
+    this.capKind = kind;
+    this.note("cap_reached", { kind });
+    return true;
+  }
 
   constructor(private req: InvocationRequest) {
     this.fd = fs.openSync(req.transcriptPath, "a");

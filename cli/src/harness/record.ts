@@ -16,6 +16,15 @@ export interface VerifyStep {
   phase?: string;
 }
 
+export interface Warmup {
+  path: string;
+  /** HTTP status, or null if the request failed or hit the fixed limit. */
+  status: number | null;
+  durationMs: number;
+  /** Null for the first start; the phase name for a warm-up after a restart before that phase. */
+  afterRestartBefore: string | null;
+}
+
 export interface Verification {
   afterInvocation: number; // 1-based index of the invocation it followed
   startedAt: string;
@@ -26,6 +35,10 @@ export interface Verification {
   steps: VerifyStep[];
   /** Full output of every step, saved beside attempt.json. */
   logFile: string;
+  /** True if the failure is the harness's own (database reset, harness exception), not the agent's work. */
+  harnessFault: boolean;
+  /** Requests made after each app start, before the tests. Outside every test timeout. */
+  warmups: Warmup[];
 }
 
 export interface InvocationRecord extends Omit<InvocationResult, "transcriptFile"> {
@@ -56,6 +69,8 @@ export interface AttemptRecord {
   environment: {
     node: string;
     postgres: string | null;
+    /** `show timezone` of the attempt database. The harness refuses to run unless it is UTC. */
+    postgresTimezone: string | null;
     os: string;
     starterAppGitHash: string | null;
     starterAppTreeHash: string | null;
@@ -63,7 +78,18 @@ export interface AttemptRecord {
     harnessGitHash: string | null;
     harnessDirty: boolean | null;
   };
-  workspace: { path: string; database: string };
+  workspace: { path: string; database: string; neutralId: string };
+  isolation: {
+    name: string;
+    testDefault: boolean;
+    preflightOk: boolean | null;
+    /** Paths outside the workspace reported by the isolation layer. Recorded, never scored. */
+    outsidePaths: string[] | null;
+  };
+  /** Recorded after the attempt, never used to score it. */
+  toolUse: {
+    packages: { name: string; inDependencies: boolean; importedUnderSrc: boolean }[];
+  } | null;
   startedAt: string;
   endedAt: string | null;
 
@@ -82,6 +108,8 @@ export interface AttemptRecord {
     capKind: string | null;
     capInvocation: number | null;
     endReason: string | null;
+    /** True if the harness, not the agent, failed. Such an attempt is a void candidate, not a fail. */
+    harnessError: boolean;
   };
 
   totals: {

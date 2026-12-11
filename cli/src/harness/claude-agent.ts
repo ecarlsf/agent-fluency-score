@@ -12,7 +12,7 @@ import { spawn, execFileSync } from "child_process";
 import fs from "fs";
 import { AgentAdapter, InvocationRequest, InvocationResult, StreamSession } from "./agent.js";
 import type { Isolation } from "./isolation.js";
-import { defaultIsolation } from "./isolation.js";
+import { hostTestIsolation } from "./isolation.js";
 
 export interface ClaudeAdapterOptions {
   isolation?: Isolation;
@@ -21,6 +21,8 @@ export interface ClaudeAdapterOptions {
   /** Pass --dangerously-skip-permissions (the agent runs unattended). Default true. */
   skipPermissions?: boolean;
   command?: string;
+  /** After a result event, wait this long for the process to exit before stopping it. Default 15000. */
+  afterResultGraceMs?: number;
 }
 
 export function buildClaudeArgs(req: InvocationRequest, opts: ClaudeAdapterOptions = {}): string[] {
@@ -39,7 +41,7 @@ export class ClaudeAgent implements AgentAdapter {
   private command: string;
 
   constructor(private opts: ClaudeAdapterOptions = {}) {
-    this.isolation = opts.isolation ?? defaultIsolation;
+    this.isolation = opts.isolation ?? hostTestIsolation;
     this.command = opts.command ?? "claude";
   }
 
@@ -52,10 +54,11 @@ export class ClaudeAgent implements AgentAdapter {
   invoke(req: InvocationRequest): Promise<InvocationResult> {
     const session = new StreamSession(req);
     const args = buildClaudeArgs(req, this.opts);
-    const env: NodeJS.ProcessEnv = { ...process.env, ...this.isolation.agentEnv?.() };
+    const env: NodeJS.ProcessEnv = { ...process.env, ...this.isolation.agentEnv?.(), TZ: "UTC" };
     delete env.CLAUDECODE; // allow spawning from inside another agent session
+    const neutralId = req.neutralId;
     const spawnSpec = this.isolation.wrapAgentSpawn
-      ? this.isolation.wrapAgentSpawn(this.command, args)
+      ? this.isolation.wrapAgentSpawn(this.command, args, { workspace: req.cwd, neutralId })
       : { command: this.command, args };
     fs.writeFileSync(req.stderrPath, "");
 
@@ -66,23 +69,31 @@ export class ClaudeAgent implements AgentAdapter {
         stdio: ["ignore", "pipe", "pipe"],
         detached: true, // own process group, so the whole tree can be killed
       });
+      const pid = child.pid;
       let buf = "";
       let done = false;
+      let exited: { code: number | null; signal: NodeJS.Signals | null } | null = null;
+      let drainTimer: NodeJS.Timeout | null = null;
+      let afterResultTimer: NodeJS.Timeout | null = null;
 
-      const killTree = (kind: "responses" | "wallclock") => {
-        if (session.capKind) return;
-        session.capKind = kind;
-        session.note("cap_reached", { kind });
-        const pid = child.pid;
-        if (pid) {
-          try { process.kill(-pid, "SIGTERM"); } catch { /* already gone */ }
-          setTimeout(() => { try { process.kill(-pid, "SIGKILL"); } catch { /* gone */ } }, 5000).unref();
-        }
+      const killGroup = (sig: NodeJS.Signals) => {
+        if (pid) { try { process.kill(-pid, sig); } catch { /* group already gone */ } }
       };
-      const timer = setTimeout(() => killTree("wallclock"), req.wallClockMs);
+      const hardKill = () => {
+        killGroup("SIGTERM");
+        setTimeout(() => killGroup("SIGKILL"), 3000).unref();
+      };
+      const cap = (kind: "responses" | "wallclock") => {
+        if (session.requestCap(kind)) hardKill();
+      };
+      const wallTimer = setTimeout(() => cap("wallclock"), req.wallClockMs);
 
       const handle = (line: string) => {
-        if (session.onLine(line)) killTree("responses");
+        if (session.onLine(line)) cap("responses");
+        if (session.resultSeen && !afterResultTimer) {
+          // The result is in. A well-behaved CLI exits now; if it does not, stop it.
+          afterResultTimer = setTimeout(hardKill, this.opts.afterResultGraceMs ?? AFTER_RESULT_GRACE_MS);
+        }
       };
       child.stdout.setEncoding("utf-8");
       child.stdout.on("data", (chunk: string) => {
@@ -96,18 +107,39 @@ export class ClaudeAgent implements AgentAdapter {
       child.stderr.setEncoding("utf-8");
       child.stderr.on("data", (c: string) => session.stderr(c));
 
-      const finish = (code: number | null, signal: string | null) => {
-        if (done) return;
+      // Settle on process exit plus a short drain. Do NOT wait for the streams to
+      // close: a background child that inherited stdout would hold them open.
+      const settle = () => {
+        if (done || !exited) return;
         done = true;
-        clearTimeout(timer);
+        clearTimeout(wallTimer);
+        if (drainTimer) clearTimeout(drainTimer);
+        if (afterResultTimer) clearTimeout(afterResultTimer);
         if (buf.trim()) handle(buf);
-        resolve(session.finish({ code, signal }));
+        buf = "";
+        killGroup("SIGKILL"); // leftovers from the agent's process group
+        child.stdout.destroy();
+        child.stderr.destroy();
+        resolve(session.finish(exited));
       };
       child.on("error", (err) => {
         session.stderr(`spawn error: ${err.message}\n`);
-        finish(null, null);
+        exited = { code: null, signal: null };
+        settle();
       });
-      child.on("close", (code, signal) => finish(code, signal));
+      child.on("exit", (code, signal) => {
+        exited = { code, signal };
+        let open = 2;
+        const one = () => { if (--open === 0) settle(); };
+        child.stdout.once("close", one);
+        child.stderr.once("close", one);
+        drainTimer = setTimeout(settle, DRAIN_MS);
+      });
     });
   }
 }
+
+/** After the process exits, wait this long for buffered output before giving up on open streams. */
+export const DRAIN_MS = 1500;
+/** After a result event, wait this long for the process to exit on its own. */
+export const AFTER_RESULT_GRACE_MS = 15000;
