@@ -46,13 +46,13 @@ Full per-tool breakdowns with efficiency metrics and code changes: [Auth Scoreca
 
 These are known problems with the v1.0 runs. They are the reason v1.0 is called a pilot.
 
-- **Model not pinned or recorded.** The orchestrator calls `claude -p` with no `--model`. Logs store `agentVersion: "latest"`. The model name "Claude Opus 4.6, high effort" appears only in the protocol document, not in any run data.
+- **Model not pinned.** The orchestrator calls `claude -p` with no `--model`, and the run logs store `agentVersion: "latest"`. The name `claude-opus-4-6` appears in the cycle logs (`benchmark-cycles.json`) of the last run for 7 of 8 tools (not Clerk). Earlier runs have no model record. The effort level is not recorded anywhere.
 - **False timeouts scored as failures.** Prisma run 3 task 1 and Kysely run 2 task 1 are 10-minute agent timeouts recorded as failed tasks.
 - **ORM task 3 looks like a task or test artifact.** It failed on the first attempt in 9 of 11 ORM runs, across all four ORMs, always with exactly 1 correction cycle.
 - **Auth free-pass tasks.** Auth tasks 2–4 changed zero lines and passed in all 6 Auth0 and Clerk runs.
 - **Auth runs predate the parity fix.** See the warning in the auth section.
 - **No isolation.** The agent ran with the operator's own Claude Code configuration and inside the repo tree. Full transcripts were not saved.
-- **Tool versions not pinned.** The run logs do not record which version of each tool the agent installed.
+- **Tool versions not pinned.** Versions are recorded only in the lockfiles of each tool's last run (`runs/<category>/<tool>/package-lock.json`). The run logs do not record them.
 - **Closed-book in practice.** Web searches and web fetches are 0 in every run.
 - **Hallucination and doc-dependency fields are placeholders.** The runs wrote `0` and `none` as defaults. They were not measured. The scorecards show `n/a` for them.
 - **Small samples, near-100% pass rate.** 1–3 runs per tool. Almost every task eventually passed, so first-attempt rate and cycles carry most of the signal.

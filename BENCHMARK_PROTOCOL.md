@@ -10,7 +10,7 @@ The score answers one question for developers: **If I pick this tool, how much p
 
 ## Agent Under Test
 
-**Claude Code.** The March 2026 runs were reported as Claude Opus 4.6, high effort. The model was not pinned or recorded in the run data (logs store `agentVersion: "latest"`), so this cannot be verified from the logs.
+**Claude Code.** The model was not pinned: the orchestrator passes no `--model`, and run logs store `agentVersion: "latest"`. The March 2026 runs were reported as Claude Opus 4.6, high effort. The name `claude-opus-4-6` appears in the cycle logs (`benchmark-cycles.json`) of the last run for 7 of 8 tools (not Clerk). Earlier runs have no model record. The effort level is not recorded anywhere.
 
 Future iterations may expand to other agents (Cursor, Codex, etc.). Each agent gets its own score column — scores are agent-specific, not agent-agnostic.
 
