@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Types — these mirror what the ORM schema should look like
+// Types
 // ---------------------------------------------------------------------------
 
 export interface Organization {

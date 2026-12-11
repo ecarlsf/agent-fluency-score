@@ -12,7 +12,7 @@ export default function NewTaskPage({ params }: { params: { id: string } }) {
 
   async function createTask(formData: FormData) {
     "use server";
-    // No-op placeholder — ORM implementation will replace this
+    // Not implemented yet: the task is not saved
     const title = formData.get("title");
     const description = formData.get("description");
     const status = formData.get("status");

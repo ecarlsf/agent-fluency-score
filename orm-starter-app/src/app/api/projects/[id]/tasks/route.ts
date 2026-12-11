@@ -8,7 +8,7 @@ export async function GET(
   const id = parseInt(params.id, 10);
   const tasks = getTasksForProject(id);
 
-  // Query params accepted but ignored in stub — agent implements real filtering
+  // Query parameters are accepted but ignored
   return NextResponse.json({ tasks, total: tasks.length });
 }
 
@@ -19,7 +19,7 @@ export async function POST(
   const id = parseInt(params.id, 10);
   const body = await request.json();
 
-  // Stub: return fake task (no persist) — agent replaces with real DB insert
+  // Not stored: returns the task without saving it
   const fakeTask = {
     id: Date.now(),
     title: body.title || "Untitled",

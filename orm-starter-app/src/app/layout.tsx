@@ -17,7 +17,7 @@ const geistMono = localFont({
 
 export const metadata: Metadata = {
   title: "ProjectHub",
-  description: "Project management app — ORM benchmark starter",
+  description: "Project management app",
 };
 
 export default function RootLayout({
