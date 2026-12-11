@@ -2,7 +2,9 @@
 
 An automated benchmark measuring how much friction frameworks introduce when used with AI coding agents, tested across 8 tools in two categories. Not "how good is the agent" — **how agent-friendly is the tool.**
 
-## Results — ORM Category
+> **v1.0 is an exploratory pilot.** The March 2026 runs showed the method can work, but they also showed flaws (see [Known issues in v1.0](#known-issues-in-v10)). A v2 rebuild is planned. The plan is in [issue #13](https://github.com/ecarlsf/agent-fluency-score/issues/13). Treat the numbers below as a snapshot, not a ranking.
+
+## Results — ORM Category (v1.0 snapshot)
 
 Each tool was tested 2–3 times with identical prompts, a fresh starter app, and a fresh agent session per run.
 
@@ -17,24 +19,43 @@ Each tool was tested 2–3 times with identical prompts, a fresh starter app, an
 
 Drizzle completed 80% of tasks on the first attempt across all three runs. TypeORM required twice the wall time and more correction cycles to reach the same outcomes. Kysely and Prisma landed in the middle with similar time profiles but meaningful run-to-run variance.
 
+Two ORM runs are recorded as failed but are not tool failures. Prisma run 3 task 1 and Kysely run 2 task 1 each hit the 10-minute agent timeout (`spawnSync claude ETIMEDOUT`, exit 143, $0 cost, 0 turns). They understate cost and wall time for those runs. TypeORM has 2 runs (1 and 3). There is no run 2 file. With so few runs, the gaps between tools are small next to the run-to-run spread.
+
+Source: table from `runs/AGGREGATE.md` (ORM Tools). Percentages are the mean first-attempt count divided by 5.
+
 Full per-tool breakdowns with efficiency metrics and code changes: [ORM Scorecard](runs/orm/SCORECARD.md)
 
 ## Results — Auth Category (Preliminary)
 
-Each tool was tested once with identical prompts, a fresh starter app, and a fresh agent session.
+Auth0, Clerk and PropelAuth were tested 3 times each. NextAuth was tested once. Each run used identical prompts, a fresh starter app, and a fresh agent session. The table shows means across runs.
 
-| Tool | Runs | First-Attempt Rate | Avg Cycles | Wall Time |
-|------|:----:|:------------------:|:----------:|:---------:|
-| Clerk ⚠️ | 1 | 100% (5/5) | 0 | 8.7m |
-| Auth0 | 1 | 60% (3/5) | 0.6 | 13.5m |
-| PropelAuth | 1 | 60% (3/5) | 0.6 | 11.1m |
-| NextAuth | 1 | 60% (3/5) | 0.8 | 13.3m |
+| Tool | Runs | Mean First-Attempt Rate | Mean Avg Cycles | Mean Wall Time |
+|------|:----:|:-----------------------:|:---------------:|:--------------:|
+| Clerk ⚠️ | 3 | 80% (4.0/5) | 0.60 | 11.4m |
+| Auth0 | 3 | 67% (3.3/5) | 0.47 | 15.9m |
+| NextAuth | 1 | 60% (3.0/5) | 0.80 | 13.3m |
+| PropelAuth | 3 | 47% (2.3/5) | 0.80 | 21.3m |
 
-> **⚠️ Auth results are preliminary.** A testing parity issue that gave Clerk an unfair advantage (SDK-level testing integration) has been fixed, but auth benchmarks have not yet been re-collected. ORM results are final.
+> **⚠️ Auth results are preliminary.** All auth runs were made Mar 9–11, 2026. A testing parity issue gave Clerk an advantage (SDK-level test setup). The fix was committed Mar 12 (`eff1f87`). Every auth run predates that fix, and none has been re-collected. Also, auth tasks 2–4 often pass with no code changes. In all 6 Auth0 and Clerk runs they changed zero lines and passed. So most of the spread comes from tasks 1 and 5. Task 1 failed on the first attempt in 7 of 10 auth runs. NextAuth has one run, so it has no spread at all.
 
-Clerk achieved a perfect first-attempt rate, but these results should be interpreted with the above caveat. Auth0, PropelAuth, and NextAuth clustered together with similar first-attempt rates and wall times.
+Source: table from `runs/AGGREGATE.md` (AUTH Tools). Percentages are the mean first-attempt count divided by 5. The task 1 count (7 of 10) and the zero-change tasks come from the `runs/auth/*/benchmark-log*.json` files.
 
 Full per-tool breakdowns with efficiency metrics and code changes: [Auth Scorecard](runs/auth/SCORECARD.md)
+
+## Known issues in v1.0
+
+These are known problems with the v1.0 runs. They are the reason v1.0 is called a pilot.
+
+- **Model not pinned or recorded.** The orchestrator calls `claude -p` with no `--model`. Logs store `agentVersion: "latest"`. The model name "Claude Opus 4.6, high effort" appears only in the protocol document, not in any run data.
+- **False timeouts scored as failures.** Prisma run 3 task 1 and Kysely run 2 task 1 are 10-minute agent timeouts recorded as failed tasks.
+- **ORM task 3 looks like a task or test artifact.** It failed on the first attempt in 9 of 11 ORM runs, across all four ORMs, always with exactly 1 correction cycle.
+- **Auth free-pass tasks.** Auth tasks 2–4 changed zero lines and passed in all 6 Auth0 and Clerk runs.
+- **Auth runs predate the parity fix.** See the warning in the auth section.
+- **No isolation.** The agent ran with the operator's own Claude Code configuration and inside the repo tree. Full transcripts were not saved.
+- **Tool versions not pinned.** The run logs do not record which version of each tool the agent installed.
+- **Closed-book in practice.** Web searches and web fetches are 0 in every run.
+- **Hallucination and doc-dependency fields are placeholders.** The runs wrote `0` and `none` as defaults. They were not measured. The scorecards show `n/a` for them.
+- **Small samples, near-100% pass rate.** 1–3 runs per tool. Almost every task eventually passed, so first-attempt rate and cycles carry most of the signal.
 
 ## What It Measures
 
@@ -107,7 +128,7 @@ npx tsx src/index.ts aggregate
 
 ## Categories
 
-**Auth** — Clerk, Auth0, PropelAuth, NextAuth, Supabase Auth, Firebase Auth
+**Auth** — Clerk, Auth0, PropelAuth, NextAuth
 Tasks: Basic Setup → OAuth → Route Protection → Session Management → Organizations
 
 **ORM** — Prisma, Drizzle, Kysely, TypeORM
@@ -128,7 +149,7 @@ Full protocol details are in [BENCHMARK_PROTOCOL.md](BENCHMARK_PROTOCOL.md). Key
 
 - **Single agent:** Claude Code only. Future iterations may add Cursor, Codex, and others.
 - **Single environment:** Next.js 14 App Router. Results may differ for other frameworks.
-- **Small sample sizes:** 2–3 runs per tool. Enough to show patterns, not statistically rigorous.
+- **Small sample sizes:** 1–3 runs per tool. Enough to show patterns, not statistically rigorous.
 - **Training data is part of what's being measured, not a confound.** A tool with better training data representation *is* more agent-friendly — that's the point.
 - **Run-to-run variance is significant.** Don't over-interpret small differences between tools with overlapping ranges.
 
@@ -138,7 +159,7 @@ Full protocol details are in [BENCHMARK_PROTOCOL.md](BENCHMARK_PROTOCOL.md). Key
 
 **Add a new category:** Create a task definition in `cli/src/tasks/`, register it in `cli/src/tasks/index.ts`, add corresponding Playwright test specs in `cli/tests/`, and build a starter app.
 
-See [open issues](https://github.com/ecarlsf/agent-fluency-score/issues) for planned work.
+Planned work is tracked in [issue #13](https://github.com/ecarlsf/agent-fluency-score/issues/13).
 
 ## License
 

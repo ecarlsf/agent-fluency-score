@@ -838,9 +838,11 @@ export function generateAggregateReport(runsDir: string): string {
 
     lines.push(`## ${cat.toUpperCase()} Tools\n`);
 
-    // Determine max runs across all tools in category
+    // Columns are the real run numbers, so a missing run shows as a dash
     let maxRuns = 0;
-    for (const [, runs] of allRunsMap) maxRuns = Math.max(maxRuns, runs.length);
+    for (const [, runs] of allRunsMap) {
+      maxRuns = Math.max(maxRuns, runs.length, ...runs.map(r => r.runNumber ?? 0));
+    }
 
     // Header
     const runHeaders = Array.from({ length: maxRuns }, (_, i) => `Run ${i + 1}`).join(" | ");
@@ -881,8 +883,9 @@ export function generateAggregateReport(runsDir: string): string {
         const runCells: string[] = [];
 
         for (let r = 0; r < maxRuns; r++) {
-          if (r < metric.values.values.length) {
-            runCells.push(metric.format(metric.values.values[r]));
+          const idx = runs.findIndex(run => (run.runNumber ?? 0) === r + 1);
+          if (idx >= 0 && idx < metric.values.values.length) {
+            runCells.push(metric.format(metric.values.values[idx]));
           } else {
             runCells.push("—");
           }
