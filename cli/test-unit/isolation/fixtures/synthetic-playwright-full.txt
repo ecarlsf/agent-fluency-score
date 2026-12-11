@@ -1,0 +1,51 @@
+
+Running 3 tests using 1 worker
+
+  ✓  1 [tests] › tasks/task3.spec.ts:10:3 › Task 3 › filters by status (120ms)
+  ✘  2 [tests] › tasks/task3.spec.ts:24:3 › Task 3 › paginates in id order (98ms)
+  ✘  3 [tests] › tasks/task3.spec.ts:41:3 › Task 3 › returns all matches with no page (77ms)
+
+
+  1) [tests] › tasks/task3.spec.ts:24:3 › Task 3 › paginates in id order ───────────────────────────
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    Expected: [32m[4, 5, 6][39m
+    Received: [31m[1, 2, 3][39m
+
+      27 |     const body = await res.json();
+      28 |     const ids = body.items.map((t: { id: number }) => t.id);
+    > 29 |     expect(ids).toEqual([4, 5, 6]);
+         |                 ^
+      30 |   });
+        at /Users/someone/dev/agent-fluency-score-private/tests/tasks/task3.spec.ts:29:17
+
+    attachment #1: trace (application/zip) ─────────────────────────────────────────────────────
+    test-results/task3-paginates-in-id-order/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/task3-paginates-in-id-order/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [tests] › tasks/task3.spec.ts:41:3 › Task 3 › returns all matches with no page ─────────────
+
+    Error: apiRequestContext.get: connect ECONNREFUSED 127.0.0.1:3000
+    Call log:
+      - → GET http://localhost:3000/api/tasks?status=todo
+        - user-agent: Playwright/1.48.0
+
+      40 |   test("returns all matches with no page", async ({ request }) => {
+    > 41 |     const res = await request.get("/api/tasks?status=todo");
+         |                               ^
+      42 |     expect(res.status()).toBe(200);
+        at Object.<anonymous> (/home/runner/private/tests/tasks/task3.spec.ts:41:31)
+        at file:///Users/someone/dev/afs/tests/helpers/db.ts:12:5
+
+  1 failed
+  1 flaky
+  1 passed (4.2s)
+
+  To open last HTML report run:
+
+    npx playwright show-report
