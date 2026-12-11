@@ -43,6 +43,7 @@ One v1.0 signal is strong enough to keep as a hypothesis: TypeORM took about twi
 - **Tools:** Prisma, Drizzle, Kysely, TypeORM, Sequelize, MikroORM. Six tools give enough spread to test whether the benchmark separates tools at all.
 - **Framework:** the latest stable Next.js (App Router) at round freeze, TypeScript, PostgreSQL.
 - **Agent:** Claude Code 2.1.323 with `claude-opus-5-5` (primary). `claude-sonnet-5-5` as the second configuration (§10).
+- **Mode:** open book is primary; closed book is run as a comparison (§8).
 
 ## 4. Unit of measurement
 
@@ -61,9 +62,16 @@ The primary metrics are fixed here, before any v2 data exists.
 1. **Unaided success rate.** Share of attempts where the build and all tests pass after the agent's first response, with nothing forwarded back.
 2. **Effort.** Agent turns and output tokens used in the unaided phase. Both come from the model, so they do not depend on network speed or time of day.
 
-Effort is reported as a ratio. For each task, a tool's median effort is divided by the median across all tools on that task. A tool's effort score is the geometric mean of its ratios across tasks. A score of 1.5 means "half again as much agent work as the typical tool".
+Effort is reported two ways:
+
+- **Absolute:** median turns and median output tokens per task. These can be compared across rounds.
+- **Ratio:** for each task, a tool's median effort divided by the median across all tools in the round on that task. A tool's effort score is the geometric mean of its ratios across tasks. A score of 1.5 means "half again as much agent work as the typical tool". The ratio depends on which tools are in the round, so it is only compared within a round.
+
+Both primary metrics are reported per starting state (§6) as well as overall.
 
 ### Secondary
+
+- **Docs reliance.** The gap between a tool's open-book and closed-book results (§8), plus the number of web searches and fetches in open-book attempts. A large gap means the agent needs current docs to use the tool.
 
 - **Recovery.** If the unaided attempt fails, the exact build or test output is forwarded, up to 3 times. Report the share recovered and the cycles needed.
 - **In-session friction.** Count of failed commands inside the session (failed builds, type checks, migrations, installs), read from the transcript. This captures friction the agent fixed on its own.
@@ -80,30 +88,37 @@ Effort is reported as a ratio. For each task, a tool's median effort is divided 
 ### Rules
 
 1. **Day-one work.** Each task is something a developer commonly asks for with an ORM.
-2. **Independent.** Each task starts from the same per-tool checkpoint (rule 6) and stands alone.
+2. **Independent.** Each task starts from a fixed starting state (rule 6) and stands alone.
 3. **Stated contracts.** The prompt states every route, parameter, status code and response shape that the tests check. If a test checks it, the prompt says it.
 4. **Zero coaching.** The prompt never says how to use the tool: no API names, no file layout, no snippets, no known pitfalls. Only the tool name changes between tools.
 5. **Tool-neutral.** A task must be reasonable for every tool in the category. If one tool lacks the feature, the task is redesigned or dropped for all.
-6. **Checkpoint.** Each tool has one reference app: the starter app with that ORM fully wired in (schema, seed, queries, API routes). All tasks except "setup" start from it. "Setup" starts from the ORM-free starter with mock data.
+6. **Three starting states.** In v1.0 most of the difference between tools showed up when the agent had to set the tool up itself. If every task starts from an app where the ORM is already wired in, the agent can copy the patterns it sees and tools may look the same. So tasks are spread over three starting states:
+   - **Cold:** the starter app with mock data and no ORM. The agent must install, configure and model everything the task needs.
+   - **Thin:** the ORM is installed and connected, with one table and one endpoint wired. There is little to copy. The agent must write new schema, relations and queries itself.
+   - **Full:** the ORM is fully wired across the app (schema, seed, queries, API routes). This is work in a mature codebase.
 
 ### Task list (first round, about 12)
 
-| # | Task | What it exercises |
-|---|---|---|
-| 1 | Set up the ORM in the mock-data starter | Install, config, schema, seed, first queries |
-| 2 | Add a column with a migration and backfill | Schema change workflow |
-| 3 | Add a new related table and endpoint | Relations, foreign keys |
-| 4 | Filtering, sorting and pagination on a list endpoint | Query building |
-| 5 | Move a record between parents in a transaction | Transactions, rollback |
-| 6 | Soft delete with archive and restore | Default scoping, nullable timestamps |
-| 7 | Upsert endpoint | Conflict handling |
-| 8 | Aggregate report endpoint (counts and group-by) | Aggregation |
-| 9 | One endpoint that needs raw SQL | Escape hatch |
-| 10 | Nested read without N+1 queries | Eager loading; test counts queries |
-| 11 | Enum and JSON columns | Column types |
-| 12 | Bulk insert with validation and partial failure | Batch operations, error handling |
+| # | Start | Task | What it exercises |
+|---|---|---|---|
+| 1 | Cold | Set up the ORM and replace the mock data | Install, config, schema, seed, first queries |
+| 2 | Cold | Connect the ORM to an existing database and expose one table | Introspection or hand-mapping of an existing schema |
+| 3 | Thin | Add related tables and an endpoint that joins them | Relations, foreign keys |
+| 4 | Thin | Add a column with a migration and backfill | Schema change workflow |
+| 5 | Thin | Filtering, sorting and pagination on a list endpoint | Query building |
+| 6 | Thin | Move a record between parents in a transaction | Transactions, rollback |
+| 7 | Thin | Upsert endpoint | Conflict handling |
+| 8 | Thin | Enum and JSON columns | Column types |
+| 9 | Thin | One endpoint that needs raw SQL | Escape hatch |
+| 10 | Full | Soft delete with archive and restore across existing queries | Default scoping, changing existing code |
+| 11 | Full | Nested read without N+1 queries | Eager loading; test counts queries |
+| 12 | Full | Aggregate report endpoint (counts and group-by) | Aggregation |
 
 Final prompts and contracts are written in Phase 3. Tasks may be added, changed or dropped there if they fail the rules above or the test rules below.
+
+### Build a slice first
+
+The full suite needs about 72 reference solutions. Before building it, build a slice: one cold, one thin and one full task, for all six tools. Run the headroom check (§12, check 5) on the slice. If tools do not separate on the slice, the task design is changed before more is built.
 
 ## 7. Tests
 
@@ -125,13 +140,17 @@ Each attempt runs in a fresh container:
 - Its own PostgreSQL instance, created empty.
 - Tests run from outside the container, after the agent finishes.
 
-**Closed book.** Web search and web fetch are disabled for the agent. Package installs from the npm registry are allowed. The agent can read whatever ships inside the installed packages (types, bundled docs), which is part of what a tool offers an agent. An open-book variant, with web access and tool-provided docs servers, is future work.
+**Open book is the primary mode.** Developers use agents that can search the web and read docs, so that is what the headline results measure. The agent's built-in web search and web fetch are enabled. No extra docs servers or plugins are installed; a tool-configured variant is future work. Every URL the agent fetches is recorded from the transcript, because docs change and open-book results describe the docs as they were on the run date.
+
+**Closed book is the comparison mode.** Web search and web fetch are disabled. A reduced batch is run this way. It shows how much of a tool's result rests on what the model already knows.
+
+In both modes, package installs from the npm registry are allowed, and the agent can read whatever ships inside the installed packages (types, bundled docs). That is part of what a tool offers an agent.
 
 **Pinned per round and recorded per attempt:**
 
 - Model ID as reported by the agent's own output, and agent CLI version (auto-update off).
 - Framework version and Node version (in the container image).
-- Tool versions. Checkpoints carry a lockfile. For the setup task, installs resolve as of the round freeze date. **[verify]** that npm's date cutoff setting does this reliably.
+- Tool versions. Thin and full starting states carry a lockfile. For cold tasks, installs resolve as of the round freeze date. **[verify]** that npm's date cutoff setting does this reliably.
 - Starting-state commit hash, task version, harness version, date.
 
 **[verify]** how the agent authenticates inside a container on a subscription. If it cannot, the fallback is a clean configuration directory on the host, with the workspace outside the repo, and the limitation is published.
@@ -158,30 +177,39 @@ Each attempt runs in a fresh container:
 A statement like "tool X is harder for agents" needs more than one agent.
 
 - A reduced batch is repeated on a second model.
-- If tool rankings agree, the claim is made for "Claude Code agents".
+- If tool rankings agree, the claim is made for "Claude Code agents", and no wider.
 - If they disagree, each result is published only for its own model.
-- Other agents (for example Codex) need a harness adapter and are future work.
+- Both models are from one vendor and one agent product. This is a weak test. No claim about "AI coding agents" in general is made until another vendor's agent (for example Codex) has been run through a harness adapter. That is future work.
 
 ## 11. Statistics
 
 - **Intervals.** Every published number carries a 95% interval from a bootstrap that resamples tasks and repetitions.
 - **Differences.** Two tools are reported as different only if the interval of their difference excludes zero and the difference is larger than the measured noise (§12, check 1). Otherwise they are reported as "not distinguishable".
-- **Sample size.** The validation pilot uses 3 repetitions per (tool, task). The final number of repetitions is set from the pilot's variance so that a 25% difference in effort can be detected. It is not guessed in advance.
+- **Sample size.** The validation pilot uses 3 repetitions per (tool, task). The final number of repetitions is then set from the pilot's variance and the measured noise floor. The target is the smallest effort difference worth telling a developer about; the working figure is a ratio of 1.25, to be confirmed or changed in `docs/VALIDATION.md` once the noise floor is known. If that target is not affordable, the round publishes wider intervals and says so. It does not publish differences it cannot support.
 - **No changes after the fact.** Primary metrics, the task list and the exclusion rules are frozen before the final collection. Any later change is listed in the published report.
 
 ## 12. Validation study and pass criteria
 
-Nothing is published until all five checks pass. Results go in `docs/VALIDATION.md` with the supporting run files.
+Nothing is published until checks 1, 3, 4 and 5 pass. Results go in `docs/VALIDATION.md` with the supporting run files.
 
 | # | Check | Passes when |
 |---|---|---|
 | 1 | **Noise.** Run one tool twice as if it were two tools | The two batches are "not distinguishable" on both primary metrics. Their gap sets the noise floor |
-| 2 | **Known groups.** TypeORM against Drizzle | TypeORM shows higher effort, beyond the noise floor |
-| 3 | **Control.** A deliberately hard case: an obscure ORM, or a major version released after the model's training data | It scores worse than the mainstream tools |
+| 2 | **Prior result.** TypeORM against Drizzle | Not pass or fail. See below |
+| 3 | **Control.** A case built to be harder (see below) | It scores worse than the same tool without the handicap, beyond the noise floor |
 | 4 | **Artifacts.** Read every failed transcript in the pilot | No task fails for the same non-tool reason across tools. No "task defect" causes remain |
-| 5 | **Headroom.** Look at the spread | Unaided success is not at 100% for every tool, or effort ratios differ beyond noise for at least two tools |
+| 5 | **Headroom.** Look at the spread | At least two tools differ beyond the noise floor on a primary metric |
 
-If check 5 fails, the tasks are too easy for this model and need redesign before the benchmark can say anything.
+**Check 2 is a prediction, not a gate.** v1.0 found TypeORM needed about twice the effort of Drizzle, on an unrecorded model in March 2026. If v2 shows the same, that supports both results. If it does not, the transcripts are read to find out why. Either the newer model has closed the gap, which is a finding to publish, or the v2 tasks hide the friction, which is a defect to fix. The outcome is reported either way.
+
+**Check 3, the control.** The benchmark must be able to detect friction that is known to exist. The control is built in this order of preference:
+
+1. A tool with a major release after the model's training cutoff that changed its API. Run it closed book. The agent cannot know the new API, so effort or failures should rise against the open-book result, with "outdated API" as a common cause.
+2. If no tool in the round has such a release, add a little-known ORM with few public examples and compare it with the mainstream tools.
+
+Which control is used, and why, is recorded in `docs/VALIDATION.md` before it is run.
+
+**If check 5 fails,** the tasks are too easy for this model and need redesign before the benchmark can say anything. The slice in §6 runs this check early, on three tasks, so the answer comes before the full suite is built.
 
 ## 13. Budgets, timeouts and voided attempts
 
@@ -207,8 +235,9 @@ Before a round is published, each tool's maintainers get that tool's failure lis
 ## 15. Known limitations (to be published with results)
 
 - One framework and one language.
-- One agent product, two models.
-- Closed book. Real use often includes web access and docs servers.
+- One agent product and two models from one vendor.
+- Open-book results depend on the state of each tool's docs and of web search on the run date. They cannot be reproduced exactly later.
+- No tool-specific docs servers or plugins were installed. Tools that offer one may do better in real use.
 - Tasks are small and well specified. Large, vague tasks may behave differently.
 - Reference solutions were written with help from the same model family.
 - Training data is part of what is measured. A tool the model knows well scores better.
@@ -216,7 +245,7 @@ Before a round is published, each tool's maintainers get that tool's failure lis
 
 ## 16. Later work, in order
 
-1. Open-book variant.
+1. Tool-configured variant: each tool's own docs server or agent plugin installed.
 2. Auth category, starting with self-hostable tools that need no outside account.
 3. Other agents.
 4. Other frameworks.
