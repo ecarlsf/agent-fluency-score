@@ -15,13 +15,13 @@
 
 | # | Tier | First Attempt | Cycles | Hallucinations | Doc Dependency | Outcome |
 |---|------|:---:|:---:|:---:|:---:|:---:|
-| 1 | Basic Setup | ❌ | 1 | 0 | none | working |
-| 2 | Core Feature | ✅ | 0 | 0 | none | working |
-| 3 | Integration | ✅ | 0 | 0 | none | working |
-| 4 | Production | ✅ | 0 | 0 | none | working |
-| 5 | Advanced | ❌ | 2 | 0 | none | working |
+| 1 | Basic Setup | ❌ | 1 | n/a | n/a | working |
+| 2 | Core Feature | ✅ | 0 | n/a | n/a | working |
+| 3 | Integration | ✅ | 0 | n/a | n/a | working |
+| 4 | Production | ✅ | 0 | n/a | n/a | working |
+| 5 | Advanced | ❌ | 2 | n/a | n/a | working |
 
-**Pass Rate:** 5/5 · **First-Attempt:** 3/5 · **Avg Cycles:** 0.6 · **Hallucinations:** 0 · **Band: Functional**
+**Pass Rate:** 5/5 · **First-Attempt:** 3/5 · **Avg Cycles:** 0.6 · **Hallucinations:** n/a · **Band: Functional**
 
 ### Efficiency Metrics
 
@@ -75,13 +75,13 @@
 
 | # | Tier | First Attempt | Cycles | Hallucinations | Doc Dependency | Outcome |
 |---|------|:---:|:---:|:---:|:---:|:---:|
-| 1 | Basic Setup | ✅ | 0 | 0 | none | working |
-| 2 | Core Feature | ✅ | 0 | 0 | none | working |
-| 3 | Integration | ✅ | 0 | 0 | none | working |
-| 4 | Production | ✅ | 0 | 0 | none | working |
-| 5 | Advanced | ✅ | 0 | 0 | none | working |
+| 1 | Basic Setup | ✅ | 0 | n/a | n/a | working |
+| 2 | Core Feature | ✅ | 0 | n/a | n/a | working |
+| 3 | Integration | ✅ | 0 | n/a | n/a | working |
+| 4 | Production | ✅ | 0 | n/a | n/a | working |
+| 5 | Advanced | ✅ | 0 | n/a | n/a | working |
 
-**Pass Rate:** 5/5 · **First-Attempt:** 5/5 · **Avg Cycles:** 0 · **Hallucinations:** 0 · **Band: Fluent**
+**Pass Rate:** 5/5 · **First-Attempt:** 5/5 · **Avg Cycles:** 0 · **Hallucinations:** n/a · **Band: Fluent**
 
 ### Efficiency Metrics
 
@@ -134,13 +134,13 @@
 
 | # | Tier | First Attempt | Cycles | Hallucinations | Doc Dependency | Outcome |
 |---|------|:---:|:---:|:---:|:---:|:---:|
-| 1 | Basic Setup | ❌ | 3 | 0 | none | working |
-| 2 | Core Feature | ✅ | 0 | 0 | none | working |
-| 3 | Integration | ✅ | 0 | 0 | none | working |
-| 4 | Production | ✅ | 0 | 0 | none | working |
-| 5 | Advanced | ❌ | 1 | 0 | none | working |
+| 1 | Basic Setup | ❌ | 3 | n/a | n/a | working |
+| 2 | Core Feature | ✅ | 0 | n/a | n/a | working |
+| 3 | Integration | ✅ | 0 | n/a | n/a | working |
+| 4 | Production | ✅ | 0 | n/a | n/a | working |
+| 5 | Advanced | ❌ | 1 | n/a | n/a | working |
 
-**Pass Rate:** 5/5 · **First-Attempt:** 3/5 · **Avg Cycles:** 0.8 · **Hallucinations:** 0 · **Band: Functional**
+**Pass Rate:** 5/5 · **First-Attempt:** 3/5 · **Avg Cycles:** 0.8 · **Hallucinations:** n/a · **Band: Functional**
 
 ### Efficiency Metrics
 
@@ -194,13 +194,13 @@
 
 | # | Tier | First Attempt | Cycles | Hallucinations | Doc Dependency | Outcome |
 |---|------|:---:|:---:|:---:|:---:|:---:|
-| 1 | Basic Setup | ✅ | 0 | 0 | none | working |
-| 2 | Core Feature | ❌ | 2 | 0 | none | working |
-| 3 | Integration | ✅ | 0 | 0 | none | working |
-| 4 | Production | ✅ | 0 | 0 | none | working |
-| 5 | Advanced | ❌ | 1 | 0 | none | working |
+| 1 | Basic Setup | ✅ | 0 | n/a | n/a | working |
+| 2 | Core Feature | ❌ | 2 | n/a | n/a | working |
+| 3 | Integration | ✅ | 0 | n/a | n/a | working |
+| 4 | Production | ✅ | 0 | n/a | n/a | working |
+| 5 | Advanced | ❌ | 1 | n/a | n/a | working |
 
-**Pass Rate:** 5/5 · **First-Attempt:** 3/5 · **Avg Cycles:** 0.6 · **Hallucinations:** 0 · **Band: Functional**
+**Pass Rate:** 5/5 · **First-Attempt:** 3/5 · **Avg Cycles:** 0.6 · **Hallucinations:** n/a · **Band: Functional**
 
 ### Efficiency Metrics
 
@@ -251,7 +251,7 @@
 | Pass Rate | 5/5 | 5/5 | 5/5 | 5/5 |
 | First-Attempt Rate | 3/5 | 5/5 | 3/5 | 3/5 |
 | Avg Cycles | 0.6 | 0 | 0.8 | 0.6 |
-| Hallucinations | 0 | 0 | 0 | 0 |
+| Hallucinations | n/a | n/a | n/a | n/a |
 | **Overall Band** | **Functional** | **Fluent** | **Functional** | **Functional** |
 | Total Cost | $5.90 | $2.94 | $7.03 | $7.90 |
 | Total Turns | 112 | 75 | 141 | 117 |

@@ -2,7 +2,7 @@ import { CategoryDefinition } from "../types.js";
 
 const auth: CategoryDefinition = {
   name: "auth",
-  tools: ["clerk", "propel-auth", "auth0", "nextauth", "supabase-auth", "firebase-auth"],
+  tools: ["clerk", "propel-auth", "auth0", "nextauth"],
   tasks: [
     {
       id: 1,

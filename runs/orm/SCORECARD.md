@@ -28,13 +28,13 @@
 
 | # | Tier | First Attempt | Cycles | Hallucinations | Doc Dependency | Outcome |
 |---|------|:---:|:---:|:---:|:---:|:---:|
-| 1 | Basic Setup | ✅ | 0 | 0 | none | working |
-| 2 | Core CRUD | ✅ | 0 | 0 | none | working |
-| 3 | Complex Queries | ❌ | 1 | 0 | none | working |
-| 4 | Transactions | ✅ | 0 | 0 | none | working |
-| 5 | Advanced Patterns | ✅ | 0 | 0 | none | working |
+| 1 | Basic Setup | ✅ | 0 | n/a | n/a | working |
+| 2 | Core CRUD | ✅ | 0 | n/a | n/a | working |
+| 3 | Complex Queries | ❌ | 1 | n/a | n/a | working |
+| 4 | Transactions | ✅ | 0 | n/a | n/a | working |
+| 5 | Advanced Patterns | ✅ | 0 | n/a | n/a | working |
 
-**Pass Rate:** 5/5 · **First-Attempt:** 4/5 · **Avg Cycles:** 0.2 · **Hallucinations:** 0 · **Band: Fluent**
+**Pass Rate:** 5/5 · **First-Attempt:** 4/5 · **Avg Cycles:** 0.2 · **Hallucinations:** n/a · **Band: Fluent**
 
 ### Efficiency Metrics
 
@@ -100,13 +100,13 @@
 
 | # | Tier | First Attempt | Cycles | Hallucinations | Doc Dependency | Outcome |
 |---|------|:---:|:---:|:---:|:---:|:---:|
-| 1 | Basic Setup | ✅ | 0 | 0 | none | working |
-| 2 | Core CRUD | ✅ | 0 | 0 | none | working |
-| 3 | Complex Queries | ❌ | 1 | 0 | none | working |
-| 4 | Transactions | ❌ | 1 | 0 | none | working |
-| 5 | Advanced Patterns | ✅ | 0 | 0 | none | working |
+| 1 | Basic Setup | ✅ | 0 | n/a | n/a | working |
+| 2 | Core CRUD | ✅ | 0 | n/a | n/a | working |
+| 3 | Complex Queries | ❌ | 1 | n/a | n/a | working |
+| 4 | Transactions | ❌ | 1 | n/a | n/a | working |
+| 5 | Advanced Patterns | ✅ | 0 | n/a | n/a | working |
 
-**Pass Rate:** 5/5 · **First-Attempt:** 3/5 · **Avg Cycles:** 0.4 · **Hallucinations:** 0 · **Band: Functional**
+**Pass Rate:** 5/5 · **First-Attempt:** 3/5 · **Avg Cycles:** 0.4 · **Hallucinations:** n/a · **Band: Functional**
 
 ### Efficiency Metrics
 
@@ -172,13 +172,13 @@
 
 | # | Tier | First Attempt | Cycles | Hallucinations | Doc Dependency | Outcome |
 |---|------|:---:|:---:|:---:|:---:|:---:|
-| 1 | Basic Setup | ❌ | 0 | 0 | none | failed |
-| 2 | Core CRUD | ❌ | 2 | 0 | none | working |
-| 3 | Complex Queries | ✅ | 0 | 0 | none | working |
-| 4 | Transactions | ❌ | 1 | 0 | none | working |
-| 5 | Advanced Patterns | ✅ | 0 | 0 | none | working |
+| 1 | Basic Setup | ❌ | 0 | n/a | n/a | failed |
+| 2 | Core CRUD | ❌ | 2 | n/a | n/a | working |
+| 3 | Complex Queries | ✅ | 0 | n/a | n/a | working |
+| 4 | Transactions | ❌ | 1 | n/a | n/a | working |
+| 5 | Advanced Patterns | ✅ | 0 | n/a | n/a | working |
 
-**Pass Rate:** 4/5 · **First-Attempt:** 2/5 · **Avg Cycles:** 0.6 · **Hallucinations:** 0 · **Band: Friction**
+**Pass Rate:** 4/5 · **First-Attempt:** 2/5 · **Avg Cycles:** 0.6 · **Hallucinations:** n/a · **Band: Friction**
 
 ### Efficiency Metrics
 
@@ -254,13 +254,13 @@ Cycle 0: Agent exited with code 143 in 600207ms
 
 | # | Tier | First Attempt | Cycles | Hallucinations | Doc Dependency | Outcome |
 |---|------|:---:|:---:|:---:|:---:|:---:|
-| 1 | Basic Setup | ❌ | 1 | 0 | none | working |
-| 2 | Core CRUD | ✅ | 0 | 0 | none | working |
-| 3 | Complex Queries | ❌ | 1 | 0 | none | working |
-| 4 | Transactions | ❌ | 1 | 0 | none | working |
-| 5 | Advanced Patterns | ✅ | 0 | 0 | none | working |
+| 1 | Basic Setup | ❌ | 1 | n/a | n/a | working |
+| 2 | Core CRUD | ✅ | 0 | n/a | n/a | working |
+| 3 | Complex Queries | ❌ | 1 | n/a | n/a | working |
+| 4 | Transactions | ❌ | 1 | n/a | n/a | working |
+| 5 | Advanced Patterns | ✅ | 0 | n/a | n/a | working |
 
-**Pass Rate:** 5/5 · **First-Attempt:** 2/5 · **Avg Cycles:** 0.6 · **Hallucinations:** 0 · **Band: Friction**
+**Pass Rate:** 5/5 · **First-Attempt:** 2/5 · **Avg Cycles:** 0.6 · **Hallucinations:** n/a · **Band: Friction**
 
 ### Efficiency Metrics
 
@@ -311,7 +311,7 @@ Cycle 0: Agent exited with code 143 in 600207ms
 | Pass Rate | 5/5 | 5/5 | 4/5 | 5/5 |
 | First-Attempt Rate | 4/5 | 3/5 | 2/5 | 2/5 |
 | Avg Cycles | 0.2 | 0.4 | 0.6 | 0.6 |
-| Hallucinations | 0 | 0 | 0 | 0 |
+| Hallucinations | n/a | n/a | n/a | n/a |
 | **Overall Band** | **Fluent** | **Functional** | **Friction** | **Friction** |
 | Total Cost | $7.57 | $11.32 | $6.40 | $16.03 |
 | Total Turns | 146 | 158 | 85 | 187 |
