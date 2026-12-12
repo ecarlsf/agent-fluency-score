@@ -1,6 +1,6 @@
 # Analysis scripts (v2)
 
-These scripts are the pre-registered analysis of `docs/DESIGN.md` §6, §8 and §9. After the freeze they do not change. Each rule below names the function that applies it. Where the design is silent, the choice made here is listed in "Choices the design does not make" at the end, with the alternative.
+These scripts are the pre-registered analysis of `docs/DESIGN.md` §6, §8 and §9. After the freeze they do not change. Each rule below names the function that applies it. Choices the design first left open were ruled on during review and are now fixed by the design; they are listed at the end with the alternative that was turned down.
 
 Input is the run-log format in `docs/RUN_LOG_FORMAT.md` (schemaVersion 1). Nothing else is read.
 
@@ -77,11 +77,14 @@ Sentinels (Drizzle ORM, task 1) are stored at `drizzle/task1/rep1001`, `rep1002`
 |---|---|---|
 | `service_error` | An invocation's result is an error (`isError === true`) and its text matches one of: `rate limit`, `usage limit`, `too many requests`, `overloaded`, `API Error`, `internal server error`, `service unavailable` (case-insensitive; list in `SERVICE_ERROR_PATTERNS`). | `invocations[].isError`, `invocations[].resultText` |
 | `silence` | Within one invocation, two consecutive transcript lines more than 5 minutes apart (strictly more than 300,000 ms) while the invocation is open. Open runs from the `invocation_start` line to the `invocation_end` line, or to the last line if there is no end line. Every line counts as an event, including harness lines. | `invocations[].transcriptFile`; each line's `t` and `harness` |
-| `wrong_model` | The attempt's main model is not the pinned `claude-opus-5-5`. A date suffix (`claude-opus-5-5-YYYYMMDD`) counts as the pinned model. A null main model (no usage reported, no assistant event) does not void by this rule. | `model.observed` |
+| `wrong_model` | The attempt's main model, or any single invocation's main model, is not the pinned `claude-opus-5-5`. A date suffix (`claude-opus-5-5-YYYYMMDD`) counts as the pinned model. A null main model (no usage reported, no assistant event) does not void by this rule. | `model.observed`, `invocations[].mainModel` |
 | `isolation` | Any entry in `isolation.checks.voids`; or `isolation.checks` is null on a finished record (the finish step never ran); or `isolation.testDefault` is true (no isolation at all); or `isolation.preflightOk` is false. | `isolation.checks.voids`, `isolation.checks`, `isolation.testDefault`, `isolation.preflightOk`, `status` |
+| `invocation_fault` | A failure that is not the agent's own: an invocation ended with `exitReason` `error` or `killed` and no result event (`resultSubtype` and `isError` both null) and no cap (`capKind` null); or `outcome.endReason` is `no_session` or `missing_cost`. | `invocations[].exitReason`, `invocations[].resultSubtype`, `invocations[].isError`, `invocations[].capKind`, `outcome.endReason` |
 | `harness_failure` | `status` is not `finished`; or `outcome.harnessError`; or `outcome.endReason` is `harness_error`; or `harnessError` is set; or a verification has `harnessFault`; or `isolation.checks.error` is set; or a transcript file named by an invocation is missing. | `status`, `outcome.harnessError`, `outcome.endReason`, `harnessError`, `verifications[].harnessFault`, `isolation.checks.error`, transcript files |
 
-The per-tool void table counts every record (latest and previous) of the scheduled attempts, sentinels excluded, with a count per rule.
+An attempt is a **non-pass** only when a cap (responses or wall-clock) was reached, or verification failed after a completed invocation, and no void rule fires.
+
+The per-tool void table counts every record (latest and previous) of the scheduled attempts, sentinels excluded, with one column per void rule. An attempt that breaks two rules is counted under both. Long attempts are more exposed to service faults, so this breakdown is printed for every tool.
 
 ## Sentinel flags (§6)
 
@@ -120,15 +123,15 @@ The per-tool void table counts every record (latest and previous) of the schedul
 
 ## Verdict (§9)
 
-`decideVerdict`, applied in the table's order:
+`decideVerdict`:
 
 | Verdict | Condition in code |
 |---|---|
-| Large gap | all three p ≤ 0.05 **and** headline ≥ 1.5 |
-| No large gap | upper end of the interval < 1.5 |
+| Large gap | all three p ≤ 0.05 **and** headline ≥ 1.5 **and** upper end of the interval ≥ 1.5 |
+| No large gap | upper end of the interval < 1.5, except the case below |
 | Inconclusive | anything else |
 
-Large gap is checked first. If both of its conditions hold while the upper end is also below 1.5 (a percentile interval need not contain the headline), the verdict is Large gap and the report says so. When the verdict is No large gap and all three tests are significant, the report adds that there is a smaller gap and gives the headline. No headline (every task left out) can never be Large gap.
+If all three tests are significant and the headline is at least 1.5 but the upper end is below 1.5 (a percentile interval need not contain the headline), the rows disagree: the verdict is Inconclusive and the report says why. When the verdict is No large gap and all three tests are significant, the report adds that there is a smaller gap and gives the headline. No headline (every task left out) can never be Large gap.
 
 ## Sensitivity analyses (§9)
 
@@ -149,28 +152,30 @@ Large gap is checked first. If both of its conditions hold while the upper end i
 
 Missing slots, void latest records, records still running, slots re-run although the earlier record was not void, attempts outside the schedule, attempts outside every session, run-order deviations (a slot whose first record started before the previous slot's), and paths that do not fit the run-log layout.
 
-## Choices the design does not make
+## Choices fixed by the design (amended after review)
 
-Each is implemented as written here. The alternative is given so that it can be settled before the freeze.
+These were first open in `docs/DESIGN.md`. Each is now fixed by the design and implemented as written; the alternative that was turned down is given.
 
-1. **Sentinel storage and session boundaries.** The design does not say where sentinels are written or how a session is delimited. Here: sentinel k at `drizzle/task1/rep<1000+k>`; session s opens with sentinel 2s−1 and closes with 2s. Alternative: a separate session log written by the operator.
-2. **Sentinel cost.** "Sentinel's cost" is read as `outcome.costUsd` (total cost, pass or not). Alternative: cost to pass, which would make a failing sentinel infinite and always flag its session.
-3. **Missing, void or costless sentinel.** The design only covers cost out of range. Here the session is flagged. Alternative: not flagged, only listed.
-4. **"Significant".** Read as p ≤ 0.05. Alternative: p < 0.05. With exact p-values the difference matters only if p is exactly 0.05.
-5. **Stratified statistic.** The plain sum of within-task rank sums. Alternative: van Elteren weights (each task's rank sum divided by its size + 1). With 5 + 5 in every task the two give the same p; they differ only after a sensitivity analysis removes attempts.
-6. **Both verdict rows true.** The table does not say what happens if the tests are significant and the headline is at least 1.5 while the interval's upper end is below 1.5. Here the first row wins. Alternative: Inconclusive.
-7. **Bootstrap resamples with no headline.** Counted as Infinity. Alternative: dropped from the percentile calculation.
-8. **Percentile definition.** Inverse empirical distribution, no interpolation. Alternative: linear interpolation between order statistics; with 10,000 resamples the two differ very little.
-9. **Ratio when one median is infinite.** Infinity (TypeORM infinite) or 0 (comparators infinite), as the design implies. 0/0 and empty cells are left out like the both-infinite case.
-10. **Voids as non-passes.** A slot with any void counts as never passing. Alternative: add each void as an extra never-pass attempt beside the re-run, giving more than 5 attempts in some cells.
-11. **Service-error rule.** Only result events with `isError` true are read, and only by the fixed patterns above. An invocation that ends with no result event (`killed`, or `error` with no result) is not a service error under this rule; it ends as a non-pass unless another rule voids it. Alternative: also search the transcript for API error events, or void every `agent_killed`.
-12. **Silence rule.** Every transcript line counts as an event, harness lines included, and a gap must be strictly more than 5 minutes. A missing transcript file is a harness failure. Alternative: count only agent events.
-13. **Main model.** The attempt-level `model.observed`. Alternative: void if any single invocation's `mainModel` differs. A dated id of the pinned model is accepted.
-14. **Isolation not applied.** `testDefault` true, `preflightOk` false, or no checks on a finished record are voids. The design lists only failing checks.
-15. **Records still running.** Treated as a harness failure (void), as `RUN_LOG_FORMAT.md` says such a record belongs to a crashed attempt.
-16. **End reasons that are not voids.** `missing_cost`, `no_session` and `agent_killed` are non-passes unless a void rule fires. `no_session` (no session id to resume) may be a harness problem rather than the agent's; the design does not say.
-17. **Unaided sensitivity.** Uses the first invocation's own `costUsd`, not the attempt total.
-18. **Run order check.** Reported as a deviation list only; it does not void anything.
+1. **Sentinel storage and sessions.** Sentinel k at `drizzle/task1/rep<1000+k>`; session s opens with sentinel 2s−1 and closes with 2s. Not chosen: a session log written by the operator.
+2. **Sentinel cost.** `outcome.costUsd` (total cost, pass or not). Not chosen: cost to pass.
+3. **Missing, void or costless sentinel.** The session is flagged. Not chosen: listed only.
+4. **"Significant".** p ≤ 0.05. Not chosen: p < 0.05.
+5. **Stratified statistic.** Plain sum of within-task rank sums. Not chosen: van Elteren weights (same p with 5 + 5 in every task).
+6. **Rows that disagree.** Significant tests and headline ≥ 1.5 with the upper end below 1.5 is Inconclusive; Large gap also needs the upper end ≥ 1.5. Not chosen: Large gap wins.
+7. **Bootstrap resamples with no headline.** Counted as Infinity. Not chosen: dropped.
+8. **Percentile definition.** Inverse empirical distribution, no interpolation. Not chosen: interpolation.
+9. **Ratio when a median is infinite or zero.** Infinity (TypeORM infinite) or 0 (comparators infinite); 0/0 and empty cells left out like the both-infinite case.
+10. **Voids as non-passes.** A slot with any void counts as never passing. Not chosen: each void added as an extra attempt.
+11. **Failures that are not the agent's.** An invocation ending `error` or `killed` with no result event and no cap is a void, as are `no_session` and `missing_cost` (rule `invocation_fault`). Not chosen: non-passes.
+12. **Silence rule.** Every transcript line counts, harness lines included; strictly more than 5 minutes; a missing transcript is a harness failure. Not chosen: agent events only.
+13. **Main model.** Void if the attempt's or any invocation's main model is not the pinned one; a dated id is accepted. Not chosen: the attempt-level model only.
+14. **Isolation not applied.** `testDefault` true, `preflightOk` false, or no checks on a finished record are voids.
+15. **Records still running.** A harness failure (void).
+16. **End reasons.** `agent_killed` with no cap, `no_session` and `missing_cost` are voids (choice 11). Non-pass only when a cap was reached or verification failed after a completed invocation.
+17. **Unaided sensitivity.** The first invocation's own `costUsd`.
+18. **Run order check.** A deviation list only; it voids nothing.
+
+**Still open.** An invocation whose result event says it is an error (`isError` true) but whose text matches no service-error pattern (for example the agent hit its own turn limit) is neither a void under these rules nor one of the two named non-pass cases. It is treated as a non-pass (`agent_error`). The design should say whether that is right.
 
 ## Simulation
 
@@ -181,6 +186,8 @@ In the main family (10% non-passes, comparators 1.1 times apart, task effects 0.
 - True ratio 1.9: Inconclusive in 0.1%, 1.0% and 11.4% of studies at σ 0.10, 0.25 and 0.40; 34.6% at σ 0.55.
 - True ratio 1.5: Large gap in 45%, 46%, 35% and 23%; Inconclusive in the rest, almost all (No large gap below 1%).
 - True ratio 1.0: No large gap in 99.2%, 94.4%, 65.1% and 33.2%. A false Large gap in 0.0% to 0.2% of studies, across all three families.
+
+Re-run after the verdict rule was amended (Large gap also needs the upper end ≥ 1.5): every count is unchanged, because the disagreeing case did not occur in any of the 48,000 simulated studies. The void rules do not enter the simulation, which generates analysed attempts directly.
 
 More non-passes and wider comparator spread (family C) make every verdict less decisive; none (family B) more decisive.
 

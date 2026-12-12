@@ -12,7 +12,11 @@ export type VoidRule =
   | "silence"            // §6 rule 2
   | "wrong_model"        // §6 rule 3
   | "isolation"          // §6 rule 4, §7
-  | "harness_failure";   // §6 rule 5
+  | "harness_failure"    // §6 rule 5
+  | "invocation_fault";  // §6 as amended: a failure that is not the agent's own
+
+/** Every rule, in the order reasons are listed. */
+export const VOID_RULES: VoidRule[] = ["service_error", "silence", "wrong_model", "isolation", "harness_failure", "invocation_fault"];
 
 export interface VoidReason {
   rule: VoidRule;
@@ -90,15 +94,20 @@ function silence(r: AttemptFields, transcripts: Transcripts, limitMs: number): V
 }
 
 /**
- * Rule 3. Reads model.observed, the attempt's main model (the model with the highest summed costUSD in
- * the invocations' modelUsage; RUN_LOG_FORMAT.md "model").
+ * Rule 3. Reads model.observed (the attempt's main model) and invocations[].mainModel (each invocation's main
+ * model). Void if either names a model other than the pinned one. A dated id of the pinned model is accepted.
+ * A null main model (no usage reported, no assistant event) does not void by this rule.
  */
 function wrongModel(r: AttemptFields, pinned: string): VoidReason[] {
+  const out: VoidReason[] = [];
   const main = r.model?.observed ?? null;
-  if (main !== null && !isPinnedModel(main, pinned)) {
-    return [{ rule: "wrong_model", detail: `main model ${main}, pinned ${pinned}` }];
+  if (main !== null && !isPinnedModel(main, pinned)) out.push({ rule: "wrong_model", detail: `attempt main model ${main}, pinned ${pinned}` });
+  for (const inv of r.invocations ?? []) {
+    if (inv.mainModel !== null && inv.mainModel !== undefined && !isPinnedModel(inv.mainModel, pinned)) {
+      out.push({ rule: "wrong_model", detail: `invocation ${inv.index} main model ${inv.mainModel}, pinned ${pinned}` });
+    }
   }
-  return [];
+  return out;
 }
 
 /**
@@ -137,6 +146,30 @@ function harnessFailure(r: AttemptFields): VoidReason[] {
   return out;
 }
 
+/**
+ * Rule 6 (design as amended). The agent is not charged for a failure that is not its own.
+ * Reads invocations[].exitReason, invocations[].capKind, invocations[].resultSubtype, invocations[].isError,
+ * and outcome.endReason.
+ *  - An invocation that ended with exitReason "error" or "killed" and no result event (resultSubtype and isError
+ *    both null, as RUN_LOG_FORMAT.md writes them when no result event arrived), unless a cap was reached
+ *    (capKind not null), is a void.
+ *  - outcome.endReason "no_session" (completed but no session id to resume) or "missing_cost" (completed but no
+ *    cost reported) is a void.
+ * Non-passes are left: a cap reached, or verification failing after a completed invocation.
+ */
+function invocationFault(r: AttemptFields): VoidReason[] {
+  const out: VoidReason[] = [];
+  for (const inv of r.invocations ?? []) {
+    const noResult = inv.resultSubtype === null && inv.isError === null;
+    if ((inv.exitReason === "error" || inv.exitReason === "killed") && noResult && inv.capKind === null) {
+      out.push({ rule: "invocation_fault", detail: `invocation ${inv.index} ended ${inv.exitReason} with no result event and no cap` });
+    }
+  }
+  const er = r.outcome?.endReason;
+  if (er === "no_session" || er === "missing_cost") out.push({ rule: "invocation_fault", detail: `endReason is ${er}` });
+  return out;
+}
+
 /** All void reasons for one attempt, in rule order. Empty: not void. */
 export function classifyVoid(r: AttemptFields, transcripts: Transcripts, opts: VoidOptions = {}): VoidReason[] {
   const pinned = opts.pinnedModel ?? PINNED_MODEL;
@@ -147,7 +180,7 @@ export function classifyVoid(r: AttemptFields, transcripts: Transcripts, opts: V
     ...wrongModel(r, pinned),
     ...isolation(r),
     ...harnessFailure(r),
+    ...invocationFault(r),
   ];
-  const order: VoidRule[] = ["service_error", "silence", "wrong_model", "isolation", "harness_failure"];
-  return reasons.sort((a, b) => order.indexOf(a.rule) - order.indexOf(b.rule));
+  return reasons.sort((a, b) => VOID_RULES.indexOf(a.rule) - VOID_RULES.indexOf(b.rule));
 }

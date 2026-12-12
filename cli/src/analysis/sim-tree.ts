@@ -25,7 +25,7 @@ export interface SimTreeOptions {
   maxSteps?: number;
 }
 
-const VOID_KINDS = ["service", "silence", "model", "isolation", "harness"] as const;
+const VOID_KINDS = ["service", "silence", "model", "isolation", "harness", "fault"] as const;
 
 export function buildSimTree(root: string, o: SimTreeOptions): { schedule: Schedule; steps: string[] } {
   const schedule = makeSchedule(o.scheduleSeed);
@@ -56,6 +56,7 @@ export function buildSimTree(root: string, o: SimTreeOptions): { schedule: Sched
       if (k === "silence") s.silence = { invocation: 1, ms: 7 * 60_000 };
       if (k === "model") s.model = "claude-sonnet-5-5";
       if (k === "isolation") s.isolationVoids = ["agent configuration changed outside the allowlist"];
+      if (k === "fault") Object.assign(s, { costs: [costs[0], null], durationsMs: [durationsMs[0], durationsMs[0]], passAt: null });
       if (k === "harness") Object.assign(s, { costs: [costs[0]], durationsMs: [durationsMs[0]], passAt: null, harnessError: true });
     }
     return s;

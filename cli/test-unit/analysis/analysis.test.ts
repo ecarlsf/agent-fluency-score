@@ -39,10 +39,15 @@ test("verdict: Inconclusive when significant but headline below 1.5 and upper no
   assert.equal(decideVerdict(p(0.01, 0.01, 0.01), 1.4, 1.9).verdict, "Inconclusive");
 });
 
-test("verdict: Large gap row wins when the interval sits below a headline >= 1.5", () => {
+test("verdict: significant, headline >= 1.5 but upper end below 1.5 is Inconclusive, with the reason", () => {
   const d = decideVerdict(p(0.01, 0.01, 0.01), 1.5, 1.49);
-  assert.equal(d.verdict, "Large gap");
-  assert.ok(d.notes.some((n) => n.includes("first row decides")));
+  assert.equal(d.verdict, "Inconclusive");
+  assert.ok(d.notes.some((n) => n.includes("rows disagree")));
+});
+
+test("verdict: Large gap needs the upper end at least 1.5 (exactly 1.5 counts)", () => {
+  assert.equal(decideVerdict(p(0.01, 0.01, 0.01), 1.6, 1.5).verdict, "Large gap");
+  assert.equal(decideVerdict(p(0.01, 0.01, 0.01), 1.6, null).verdict, "Inconclusive");
 });
 
 test("verdict: no headline and an infinite upper end is Inconclusive", () => {

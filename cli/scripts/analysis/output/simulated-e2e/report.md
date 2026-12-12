@@ -6,7 +6,7 @@
 - Headline ratio: 2.066 (at least 1.5)
 - 95% bootstrap interval: [1.308, 2.245]; upper end not below 1.5
 
-Rule (docs/DESIGN.md §9): Large gap if all three tests are significant and the headline ratio is 1.5 or more; No large gap if the interval's upper end is below 1.5; otherwise Inconclusive.
+Rule (docs/DESIGN.md §9, as amended): Large gap if all three tests are significant, the headline ratio is 1.5 or more and the interval's upper end is 1.5 or more; No large gap if the interval's upper end is below 1.5; otherwise Inconclusive.
 
 ## Tests
 
@@ -44,20 +44,22 @@ Fixed in advance. None of them can change the verdict above.
 
 ## Voids
 
-| Tool | Attempts (excluding sentinels) | Void | By rule |
-|---|---:|---:|---|
-| Prisma | 29 | 4 | silence 1, isolation 1, harness_failure 1, service_error 1 |
-| Drizzle ORM | 25 | 0 | — |
-| Kysely | 25 | 0 | — |
-| TypeORM | 26 | 1 | service_error 1 |
+Attempts run for the scheduled slots, sentinels excluded. A void attempt is counted once per rule it breaks, so the rule columns can add up to more than the void count.
+
+| Tool | Attempts | Void | service_error | silence | wrong_model | isolation | harness_failure | invocation_fault |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Prisma | 29 | 4 | 0 | 1 | 0 | 1 | 1 | 1 |
+| Drizzle ORM | 25 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Kysely | 25 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| TypeORM | 26 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 
 | Attempt | Sentinel | Latest | Reasons |
 |---|---|---|---|
-| drizzle-t1-r1005-20270202T204335Z-718fc5 | yes | no | wrong_model: main model claude-sonnet-5-5, pinned claude-opus-5-5 |
+| drizzle-t1-r1005-20270202T204335Z-718fc5 | yes | no | wrong_model: attempt main model claude-sonnet-5-5, pinned claude-opus-5-5; wrong_model: invocation 1 main model claude-sonnet-5-5, pinned claude-opus-5-5; wrong_model: invocation 2 main model claude-sonnet-5-5, pinned claude-opus-5-5; wrong_model: invocation 3 main model claude-sonnet-5-5, pinned claude-opus-5-5 |
 | prisma-t1-r1-20270201T192714Z-725c1d |  | no | silence: invocation 1: 429 s with no transcript line while open |
 | prisma-t1-r4-20270203T150657Z-7bba72 |  | no | isolation: agent configuration changed outside the allowlist |
 | prisma-t1-r5-20270203T165652Z-7c2749 |  | no | harness_failure: outcome.harnessError is true |
-| prisma-t3-r5-20270203T173537Z-7c4383 |  | no | service_error: invocation 1: result is an error matching /overloaded/i |
+| prisma-t3-r5-20270203T173537Z-7c4383 |  | no | invocation_fault: invocation 2 ended killed with no result event and no cap |
 | typeorm-t2-r1-20270201T181214Z-721954 |  | no | service_error: invocation 1: result is an error matching /overloaded/i |
 
 ## Sentinels and sessions

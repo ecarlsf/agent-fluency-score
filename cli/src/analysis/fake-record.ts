@@ -29,6 +29,14 @@ export interface FakeSpec {
   /** A gap with no transcript line, inside this invocation, of this many ms. */
   silence?: { invocation: number; ms: number };
   isolationVoids?: string[];
+  /** The last invocation's process exited non-zero with no result event (exitReason "error", no cap). */
+  processError?: boolean;
+  /** The last invocation completed with a result event that carried no cost (endReason missing_cost). */
+  missingCost?: boolean;
+  /** No session id was seen, so no recovery could be sent (endReason no_session). */
+  noSession?: boolean;
+  /** Main model of recovery invocations (index 2 and up), if different. */
+  recoveryModel?: string;
   /** Harness exception: outcome.harnessError true, endReason harness_error. */
   harnessError?: boolean;
   status?: "running" | "finished";
@@ -66,7 +74,7 @@ export function makeAttempt(s: FakeSpec): FakeAttempt {
   const invocations: any[] = [];
   const verifications: any[] = [];
   let t = s.startMs + 5_000;
-  let sessionId: string | null = `sess-${hex(s.startMs, 8)}`;
+  const sessionId: string | null = s.noSession ? null : `sess-${hex(s.startMs, 8)}`;
 
   for (let i = 1; i <= n; i++) {
     const cost = s.costs[i - 1];
@@ -75,8 +83,11 @@ export function makeAttempt(s: FakeSpec): FakeAttempt {
     const start = t;
     const end = start + dur;
     const isErr = s.errorResult?.invocation === i;
-    const hasResult = cost !== null && !capped;
-    const exitReason = capped ? "cap_reached" : !hasResult ? "killed" : isErr ? "error" : "completed";
+    const procErr = !!s.processError && i === n;
+    const noCost = !!s.missingCost && i === n;
+    const invModel = i > 1 && s.recoveryModel ? s.recoveryModel : model;
+    const hasResult = (cost !== null || noCost) && !capped && !procErr;
+    const exitReason = capped ? "cap_reached" : procErr ? "error" : !hasResult ? "killed" : isErr ? "error" : "completed";
     const responses = Math.max(3, Math.round(dur / 30_000));
     const lines: string[] = [];
     lines.push(JSON.stringify({ t: iso(start), harness: "invocation_start", model, effort: "high", resume: i > 1 ? sessionId : null, maxResponses: 200, wallClockMs: 2_700_000 }));
@@ -88,21 +99,22 @@ export function makeAttempt(s: FakeSpec): FakeAttempt {
     for (let e = 1; e <= events; e++) {
       et += step;
       if (gap && e === Math.ceil(events / 2)) et += gap;
-      lines.push(JSON.stringify({ t: iso(Math.round(et)), event: { type: "assistant", message: { id: `msg_${i}_${e}`, model, content: [{ type: "text", text: "working" }] }, session_id: sessionId } }));
+      lines.push(JSON.stringify({ t: iso(Math.round(et)), event: { type: "assistant", message: { id: `msg_${i}_${e}`, model: invModel, content: [{ type: "text", text: "working" }] }, session_id: sessionId } }));
     }
     if (capped) lines.push(JSON.stringify({ t: iso(end - 500), harness: "cap_reached", kind: s.capOnLast }));
     if (hasResult) {
-      lines.push(JSON.stringify({ t: iso(end - 200), event: { type: "result", subtype: isErr ? "error_during_execution" : "success", is_error: isErr, total_cost_usd: cost, result: isErr ? s.errorResult!.text : "Done.", session_id: sessionId } }));
+      lines.push(JSON.stringify({ t: iso(end - 200), event: { type: "result", subtype: isErr ? "error_during_execution" : "success", is_error: isErr, ...(noCost ? {} : { total_cost_usd: cost }), result: isErr ? s.errorResult!.text : "Done.", session_id: sessionId } }));
     }
-    lines.push(JSON.stringify({ t: iso(end), harness: "invocation_end", exitReason, capKind: capped ? s.capOnLast : null, exitCode: capped ? null : isErr ? 1 : 0, signal: capped ? "SIGTERM" : null }));
+    lines.push(JSON.stringify({ t: iso(end), harness: "invocation_end", exitReason, capKind: capped ? s.capOnLast : null, exitCode: capped ? null : isErr || procErr ? 1 : 0, signal: capped ? "SIGTERM" : null }));
     const transcriptFile = `transcript-inv${i}.jsonl`;
     transcripts[transcriptFile] = lines.join("\n") + "\n";
 
-    const out = hasResult ? Math.round(cost! * tpd * 0.05) : 0;
-    const inp = hasResult ? Math.round(cost! * tpd * 0.02) : 0;
-    const cacheRead = hasResult ? Math.round(cost! * tpd * 3) : 0;
+    const c0 = cost ?? 0;
+    const out = hasResult ? Math.round(c0 * tpd * 0.05) : 0;
+    const inp = hasResult ? Math.round(c0 * tpd * 0.02) : 0;
+    const cacheRead = hasResult ? Math.round(c0 * tpd * 3) : 0;
     const modelUsage = hasResult ? {
-      [model]: { inputTokens: inp, outputTokens: out, cacheReadInputTokens: cacheRead, cacheCreationInputTokens: Math.round(cacheRead / 10), webSearchRequests: i === 1 ? s.webSearches ?? 0 : 0, costUSD: cost },
+      [invModel]: { inputTokens: inp, outputTokens: out, cacheReadInputTokens: cacheRead, cacheCreationInputTokens: Math.round(cacheRead / 10), webSearchRequests: i === 1 ? s.webSearches ?? 0 : 0, costUSD: noCost ? null : cost },
     } : null;
     const webSearches = i === 1 ? s.webSearches ?? 0 : 0;
     const webFetches = i === 1 ? s.webFetches ?? 0 : 0;
@@ -113,15 +125,15 @@ export function makeAttempt(s: FakeSpec): FakeAttempt {
       sessionId,
       exitReason,
       capKind: capped ? s.capOnLast : null,
-      exitCode: capped ? null : isErr ? 1 : 0,
+      exitCode: capped ? null : isErr || procErr ? 1 : 0,
       signal: capped ? "SIGTERM" : null,
       startedAt: iso(start),
       endedAt: iso(end),
       durationMs: dur,
-      costUsd: hasResult ? cost : null,
+      costUsd: hasResult && !noCost ? cost : null,
       modelUsage,
-      mainModel: model,
-      modelsObserved: [model],
+      mainModel: invModel,
+      modelsObserved: [invModel],
       modelResponses: responses,
       toolCalls: { Bash: responses, Edit: Math.round(responses / 2), ...(webSearches ? { WebSearch: webSearches } : {}), ...(webFetches ? { WebFetch: webFetches } : {}) },
       webSearches,
@@ -138,7 +150,8 @@ export function makeAttempt(s: FakeSpec): FakeAttempt {
     t = end + 1_000;
 
     // Verification runs only after a completed invocation.
-    if (exitReason === "completed" && !s.harnessError) {
+    // Completed with no cost: the harness stops (missing_cost), no verification.
+    if (exitReason === "completed" && !s.harnessError && !noCost) {
       const passed = s.passAt === i;
       const vStart = t;
       const steps = ["stop_processes", "db_reset", "db_setup", "build", "start_app", "tests"].map((name) => ({
@@ -151,7 +164,7 @@ export function makeAttempt(s: FakeSpec): FakeAttempt {
         steps, logFile: `verify-after-inv${i}.log`, harnessFault: false,
         warmups: [{ path: "/api/projects", status: 200, durationMs: 4_000, afterRestartBefore: null }],
       });
-      if (passed) break;
+      if (passed || s.noSession) break;
     }
   }
   if (s.harnessError) {
@@ -170,10 +183,13 @@ export function makeAttempt(s: FakeSpec): FakeAttempt {
   const firstCompleted = first.exitReason === "completed";
   const unaided = s.harnessError ? null : s.passAt === 1 ? "pass" : "fail";
   const passedRecovered = s.passAt !== null && s.passAt > 1;
-  const recovered = s.harnessError ? null : unaided === "pass" || !firstCompleted ? "n/a" : passedRecovered ? "pass" : "fail";
+  const stoppedAfterFirst = !!s.missingCost && used === 1;
+  const recovered = s.harnessError ? null : unaided === "pass" || !firstCompleted || stoppedAfterFirst ? "n/a" : passedRecovered ? "pass" : "fail";
   const passed = s.harnessError ? null : s.passAt !== null;
   const last = invocations[used - 1];
   const endReason = s.harnessError ? "harness_error"
+    : s.missingCost ? "missing_cost"
+    : s.noSession && s.passAt !== 1 ? "no_session"
     : s.passAt === 1 ? "passed_unaided"
     : passedRecovered ? "passed_recovered"
     : last.exitReason === "cap_reached" ? "cap_reached"
@@ -195,7 +211,7 @@ export function makeAttempt(s: FakeSpec): FakeAttempt {
     tool: s.tool,
     task: s.task,
     rep: s.rep,
-    model: { requested: PINNED_MODEL, observed: model, allObserved: [model] },
+    model: { requested: PINNED_MODEL, observed: model, allObserved: [...new Set(invocations.map((x) => x.mainModel as string))].sort() },
     agent: { adapter: "claude", cliVersion: "2.1.323 (Claude Code)", effort: "high" },
     limits: { maxResponses: 200, wallClockMs: 2_700_000, maxRecoveryCycles: 3 },
     environment: {

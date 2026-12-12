@@ -1,7 +1,7 @@
 {
   "generatedBy": "cli/scripts/analysis/report.ts",
   "notAResult": false,
-  "runsRoot": "/private/tmp/claude-501/s/740835351545/scratchpad/e2e/runs/v2",
+  "runsRoot": "/private/tmp/claude-501/s/740835351545/scratchpad/e2e2/runs/v2",
   "schedule": {
     "seed": 4242,
     "problems": []
@@ -26,7 +26,19 @@
       "reasons": [
         {
           "rule": "wrong_model",
-          "detail": "main model claude-sonnet-5-5, pinned claude-opus-5-5"
+          "detail": "attempt main model claude-sonnet-5-5, pinned claude-opus-5-5"
+        },
+        {
+          "rule": "wrong_model",
+          "detail": "invocation 1 main model claude-sonnet-5-5, pinned claude-opus-5-5"
+        },
+        {
+          "rule": "wrong_model",
+          "detail": "invocation 2 main model claude-sonnet-5-5, pinned claude-opus-5-5"
+        },
+        {
+          "rule": "wrong_model",
+          "detail": "invocation 3 main model claude-sonnet-5-5, pinned claude-opus-5-5"
         }
       ]
     },
@@ -85,8 +97,8 @@
       "costUsd": 0.9494,
       "reasons": [
         {
-          "rule": "service_error",
-          "detail": "invocation 1: result is an error matching /overloaded/i"
+          "rule": "invocation_fault",
+          "detail": "invocation 2 ended killed with no result event and no cap"
         }
       ]
     },
@@ -115,7 +127,7 @@
         "silence": 1,
         "isolation": 1,
         "harness_failure": 1,
-        "service_error": 1
+        "invocation_fault": 1
       }
     },
     {
@@ -210,27 +222,27 @@
       {
         "k": 8,
         "rep": 1008,
-        "attemptId": "drizzle-t1-r1008-20270203T222108Z-7b0345",
-        "firstStartedAt": "2027-02-03T22:21:08.360Z",
-        "startedAt": "2027-02-03T22:21:08.360Z",
+        "attemptId": "drizzle-t1-r1008-20270203T223139Z-7b19e4",
+        "firstStartedAt": "2027-02-03T22:31:39.000Z",
+        "startedAt": "2027-02-03T22:31:39.000Z",
         "cost": 1.0927,
         "void": false
       },
       {
         "k": 9,
         "rep": 1009,
-        "attemptId": "drizzle-t1-r1009-20270204T043711Z-78eda1",
-        "firstStartedAt": "2027-02-04T04:37:11.980Z",
-        "startedAt": "2027-02-04T04:37:11.980Z",
+        "attemptId": "drizzle-t1-r1009-20270204T044742Z-78e701",
+        "firstStartedAt": "2027-02-04T04:47:42.620Z",
+        "startedAt": "2027-02-04T04:47:42.620Z",
         "cost": 0.9373,
         "void": false
       },
       {
         "k": 10,
         "rep": 1010,
-        "attemptId": "drizzle-t1-r1010-20270204T065309Z-795054",
-        "firstStartedAt": "2027-02-04T06:53:09.740Z",
-        "startedAt": "2027-02-04T06:53:09.740Z",
+        "attemptId": "drizzle-t1-r1010-20270204T070340Z-7969f4",
+        "firstStartedAt": "2027-02-04T07:03:40.380Z",
+        "startedAt": "2027-02-04T07:03:40.380Z",
         "cost": 0.6621,
         "void": false
       }
@@ -406,14 +418,14 @@
         "close": {
           "k": 8,
           "rep": 1008,
-          "attemptId": "drizzle-t1-r1008-20270203T222108Z-7b0345",
-          "firstStartedAt": "2027-02-03T22:21:08.360Z",
-          "startedAt": "2027-02-03T22:21:08.360Z",
+          "attemptId": "drizzle-t1-r1008-20270203T223139Z-7b19e4",
+          "firstStartedAt": "2027-02-03T22:31:39.000Z",
+          "startedAt": "2027-02-03T22:31:39.000Z",
           "cost": 1.0927,
           "void": false
         },
         "start": "2027-02-03T13:40:26.040Z",
-        "end": "2027-02-03T22:21:08.360Z",
+        "end": "2027-02-03T22:31:39.000Z",
         "flagged": false,
         "reasons": [],
         "slots": [
@@ -446,23 +458,23 @@
         "open": {
           "k": 9,
           "rep": 1009,
-          "attemptId": "drizzle-t1-r1009-20270204T043711Z-78eda1",
-          "firstStartedAt": "2027-02-04T04:37:11.980Z",
-          "startedAt": "2027-02-04T04:37:11.980Z",
+          "attemptId": "drizzle-t1-r1009-20270204T044742Z-78e701",
+          "firstStartedAt": "2027-02-04T04:47:42.620Z",
+          "startedAt": "2027-02-04T04:47:42.620Z",
           "cost": 0.9373,
           "void": false
         },
         "close": {
           "k": 10,
           "rep": 1010,
-          "attemptId": "drizzle-t1-r1010-20270204T065309Z-795054",
-          "firstStartedAt": "2027-02-04T06:53:09.740Z",
-          "startedAt": "2027-02-04T06:53:09.740Z",
+          "attemptId": "drizzle-t1-r1010-20270204T070340Z-7969f4",
+          "firstStartedAt": "2027-02-04T07:03:40.380Z",
+          "startedAt": "2027-02-04T07:03:40.380Z",
           "cost": 0.6621,
           "void": false
         },
-        "start": "2027-02-04T04:37:11.980Z",
-        "end": "2027-02-04T06:53:09.740Z",
+        "start": "2027-02-04T04:47:42.620Z",
+        "end": "2027-02-04T07:03:40.380Z",
         "flagged": false,
         "reasons": [],
         "slots": [
@@ -1482,7 +1494,7 @@
       "tool": "prisma",
       "task": 3,
       "rep": 5,
-      "attemptId": "prisma-t3-r5-20270203T174712Z-7c491e",
+      "attemptId": "prisma-t3-r5-20270203T175743Z-7c5ffe",
       "valid": true,
       "voids": 1,
       "costToPass": 0.8712,
@@ -1494,7 +1506,7 @@
       "tool": "prisma",
       "task": 2,
       "rep": 5,
-      "attemptId": "prisma-t2-r5-20270203T175901Z-7c5e50",
+      "attemptId": "prisma-t2-r5-20270203T180932Z-7c64ef",
       "valid": true,
       "voids": 0,
       "costToPass": 0.6556,
@@ -1506,7 +1518,7 @@
       "tool": "kysely",
       "task": 5,
       "rep": 5,
-      "attemptId": "kysely-t5-r5-20270203T180840Z-7c6500",
+      "attemptId": "kysely-t5-r5-20270203T181911Z-7c6b61",
       "valid": true,
       "voids": 0,
       "costToPass": 4.296,
@@ -1518,7 +1530,7 @@
       "tool": "prisma",
       "task": 5,
       "rep": 5,
-      "attemptId": "prisma-t5-r5-20270203T185545Z-7c8ae7",
+      "attemptId": "prisma-t5-r5-20270203T190616Z-7c9047",
       "valid": true,
       "voids": 0,
       "costToPass": 1.887,
@@ -1530,7 +1542,7 @@
       "tool": "drizzle",
       "task": 4,
       "rep": 5,
-      "attemptId": "drizzle-t4-r5-20270203T191844Z-7ca50a",
+      "attemptId": "drizzle-t4-r5-20270203T192915Z-7cabad",
       "valid": true,
       "voids": 0,
       "costToPass": 1.7752999999999999,
@@ -1542,7 +1554,7 @@
       "tool": "typeorm",
       "task": 5,
       "rep": 5,
-      "attemptId": "typeorm-t5-r5-20270203T194036Z-7cb1f5",
+      "attemptId": "typeorm-t5-r5-20270203T195107Z-7cc756",
       "valid": true,
       "voids": 0,
       "costToPass": 4.3726,
@@ -1554,7 +1566,7 @@
       "tool": "kysely",
       "task": 1,
       "rep": 5,
-      "attemptId": "kysely-t1-r5-20270203T202827Z-7ce5bc",
+      "attemptId": "kysely-t1-r5-20270203T203857Z-7cec1d",
       "valid": true,
       "voids": 0,
       "costToPass": 1.2748,
@@ -1566,7 +1578,7 @@
       "tool": "drizzle",
       "task": 2,
       "rep": 5,
-      "attemptId": "drizzle-t2-r5-20270203T204418Z-7cf721",
+      "attemptId": "drizzle-t2-r5-20270203T205448Z-7cfd41",
       "valid": true,
       "voids": 0,
       "costToPass": 1.2304,
@@ -1578,7 +1590,7 @@
       "tool": "typeorm",
       "task": 1,
       "rep": 5,
-      "attemptId": "typeorm-t1-r5-20270203T210043Z-7cf809",
+      "attemptId": "typeorm-t1-r5-20270203T211114Z-7d0e6a",
       "valid": true,
       "voids": 0,
       "costToPass": 1.7946,
@@ -1590,7 +1602,7 @@
       "tool": "typeorm",
       "task": 4,
       "rep": 5,
-      "attemptId": "typeorm-t4-r5-20270203T212146Z-7d14a8",
+      "attemptId": "typeorm-t4-r5-20270203T213216Z-7d1b48",
       "valid": true,
       "voids": 0,
       "costToPass": 3.2333999999999996,
@@ -1602,7 +1614,7 @@
       "tool": "drizzle",
       "task": 1,
       "rep": 5,
-      "attemptId": "drizzle-t1-r5-20270203T215813Z-7d336d",
+      "attemptId": "drizzle-t1-r5-20270203T220843Z-7d39ce",
       "valid": true,
       "voids": 0,
       "costToPass": 0.3337,
@@ -1614,7 +1626,7 @@
       "tool": "kysely",
       "task": 2,
       "rep": 5,
-      "attemptId": "kysely-t2-r5-20270203T220439Z-7d3db2",
+      "attemptId": "kysely-t2-r5-20270203T221510Z-7d43d2",
       "valid": true,
       "voids": 0,
       "costToPass": 1.1348,
@@ -1626,7 +1638,7 @@
       "tool": "kysely",
       "task": 3,
       "rep": 5,
-      "attemptId": "kysely-t3-r5-20270204T045142Z-7ea8bd",
+      "attemptId": "kysely-t3-r5-20270204T050213Z-7ebf1d",
       "valid": true,
       "voids": 0,
       "costToPass": 2.3789,
@@ -1638,7 +1650,7 @@
       "tool": "typeorm",
       "task": 2,
       "rep": 5,
-      "attemptId": "typeorm-t2-r5-20270204T052037Z-7ece57",
+      "attemptId": "typeorm-t2-r5-20270204T053108Z-7ed4f6",
       "valid": true,
       "voids": 0,
       "costToPass": 1.7661,
@@ -1650,7 +1662,7 @@
       "tool": "drizzle",
       "task": 3,
       "rep": 5,
-      "attemptId": "drizzle-t3-r5-20270204T054224Z-7eda26",
+      "attemptId": "drizzle-t3-r5-20270204T055255Z-7ee087",
       "valid": true,
       "voids": 0,
       "costToPass": "Infinity",
@@ -1662,7 +1674,7 @@
       "tool": "kysely",
       "task": 4,
       "rep": 5,
-      "attemptId": "kysely-t4-r5-20270204T060112Z-7ee938",
+      "attemptId": "kysely-t4-r5-20270204T061143Z-7effdb",
       "valid": true,
       "voids": 0,
       "costToPass": 2.3713,
@@ -1674,7 +1686,7 @@
       "tool": "typeorm",
       "task": 3,
       "rep": 5,
-      "attemptId": "typeorm-t3-r5-20270204T062801Z-7f00eb",
+      "attemptId": "typeorm-t3-r5-20270204T063831Z-7f174b",
       "valid": true,
       "voids": 0,
       "costToPass": 2.0007,

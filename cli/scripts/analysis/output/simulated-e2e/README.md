@@ -1,7 +1,7 @@
 # SIMULATED DATA: end-to-end check of the analysis scripts
 
 Nothing here is a result. Every attempt is a fake record in the run-log format, made by `cli/src/analysis/sim-tree.ts`.
-TypeORM's costs were drawn 1.9 times the comparators' on purpose, sentinel 4 was given three times the normal cost so that session 2 is flagged, and about 8% of attempts were given a void (one of each void rule, in turn) so that the session rule re-runs them.
+TypeORM's costs were drawn 1.9 times the comparators' on purpose, sentinel 4 was given three times the normal cost so that session 2 is flagged, and about 8% of attempts were given a void (one of each of the six void rules, in turn) so that the session rule re-runs them.
 
 Made from `cli/` with:
 

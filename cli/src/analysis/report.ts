@@ -7,6 +7,7 @@ import path from "path";
 import { ALPHA, LARGE_GAP_RATIO, TOOL_NAMES, type Tool } from "./constants.js";
 import type { AnalysisResult } from "./analysis.js";
 import { attemptsSvg } from "./plot.js";
+import { VOID_RULES } from "./voids.js";
 import type { StudyResult } from "./study.js";
 
 export const NOT_A_RESULT = "NOT A RESULT";
@@ -60,7 +61,7 @@ export function reportMarkdown(s: StudyResult): string {
   L.push(`- Headline ratio: ${fmtNum(m.headline)} (${m.decision.headlineAtLeastThreshold ? "at least" : "below"} ${LARGE_GAP_RATIO})`);
   L.push(`- 95% bootstrap interval: ${intervalText(m)}; upper end ${m.decision.upperBelowThreshold ? "below" : "not below"} ${LARGE_GAP_RATIO}`);
   for (const n of m.decision.notes) L.push(`- ${n}`);
-  L.push("", `Rule (docs/DESIGN.md §9): Large gap if all three tests are significant and the headline ratio is ${LARGE_GAP_RATIO} or more; No large gap if the interval's upper end is below ${LARGE_GAP_RATIO}; otherwise Inconclusive.`, "");
+  L.push("", `Rule (docs/DESIGN.md §9, as amended): Large gap if all three tests are significant, the headline ratio is ${LARGE_GAP_RATIO} or more and the interval's upper end is ${LARGE_GAP_RATIO} or more; No large gap if the interval's upper end is below ${LARGE_GAP_RATIO}; otherwise Inconclusive.`, "");
 
   L.push(`## Tests`, "", `Stratified by task. Within each task, TypeORM's and the comparator's attempts are ranked together (mid-ranks; never-pass ranks last). Statistic: sum over tasks of TypeORM's rank sum.`, "", ...testsTable(m), "");
   L.push(`## Effect size`, "", ...ratioTable(m), "");
@@ -78,8 +79,9 @@ export function reportMarkdown(s: StudyResult): string {
   for (const x of s.sensitivities) L.push(x.ran && x.result ? row(x.description, x.result) : `| ${x.description} | — | — | — | — | — | — | not run: ${x.why} |`);
   L.push("");
 
-  L.push(`## Voids`, "", `| Tool | Attempts (excluding sentinels) | Void | By rule |`, `|---|---:|---:|---|`);
-  for (const v of s.voidTable) L.push(`| ${name(v.tool)} | ${v.attempts} | ${v.voids} | ${Object.entries(v.byRule).map(([k, n]) => `${k} ${n}`).join(", ") || "—"} |`);
+  L.push(`## Voids`, "", `Attempts run for the scheduled slots, sentinels excluded. A void attempt is counted once per rule it breaks, so the rule columns can add up to more than the void count.`, "");
+  L.push(`| Tool | Attempts | Void | ${VOID_RULES.join(" | ")} |`, `|---|---:|---:|${VOID_RULES.map(() => "---:").join("|")}|`);
+  for (const v of s.voidTable) L.push(`| ${name(v.tool)} | ${v.attempts} | ${v.voids} | ${VOID_RULES.map((r) => v.byRule[r] ?? 0).join(" | ")} |`);
   L.push("");
   if (s.voidList.length) {
     L.push(`| Attempt | Sentinel | Latest | Reasons |`, `|---|---|---|---|`);

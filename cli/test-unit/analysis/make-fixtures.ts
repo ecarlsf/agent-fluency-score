@@ -28,6 +28,11 @@ export const FIXTURES: Record<string, FakeSpec> = {
   "running": base({ status: "running" }),
   "transcript-missing": base({}),
   "no-isolation": base({ testDefault: true }),
+  "void-killed-no-cap": base({ costs: [1.0, null], passAt: null }),
+  "void-process-error": base({ costs: [1.0, 0.4], passAt: null, processError: true }),
+  "void-missing-cost": base({ costs: [1.0], passAt: null, missingCost: true }),
+  "void-no-session": base({ costs: [1.0], passAt: null, noSession: true }),
+  "void-recovery-model": base({ costs: [1.2, 0.3], passAt: 2, recoveryModel: "claude-haiku-5-5" }),
 };
 
 export function writeFixture(dir: string, a: FakeAttempt, drop: string[] = []) {

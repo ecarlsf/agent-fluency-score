@@ -31,6 +31,29 @@ test("void: harness error", () => assert.deepEqual(rules("void-harness-error"), 
 test("void: record still running", () => assert.ok(rules("running").includes("harness_failure")));
 test("void: transcript missing", () => assert.deepEqual(rules("transcript-missing"), ["harness_failure"]));
 
+test("void: invocation killed with no result event and no cap", () => assert.deepEqual(rules("void-killed-no-cap"), ["invocation_fault"]));
+test("void: process exited non-zero with no result event and no cap", () => assert.deepEqual(rules("void-process-error"), ["invocation_fault"]));
+test("void: endReason missing_cost", () => assert.deepEqual(rules("void-missing-cost"), ["invocation_fault"]));
+test("void: endReason no_session", () => assert.deepEqual(rules("void-no-session"), ["invocation_fault"]));
+test("void: a recovery invocation's main model differs although the attempt's main model is pinned", () => {
+  const r = judge("void-recovery-model");
+  assert.deepEqual(r.map((x) => x.rule), ["wrong_model"]);
+  assert.match(r[0].detail, /invocation 2 main model claude-haiku-5-5/);
+});
+test("not void: a cap reached is a non-pass (cap-reached fixture: no result event, capKind set)", () => {
+  const dir = path.join(FIX, "cap-reached");
+  const record: AttemptFields = JSON.parse(fs.readFileSync(path.join(dir, "attempt.json"), "utf-8"));
+  assert.equal(record.invocations[1].exitReason, "cap_reached");
+  assert.equal(record.invocations[1].resultSubtype, null);
+  assert.deepEqual(classifyVoid(record, readTranscripts({ record, dir })), []);
+});
+test("killed with no result but a cap recorded is not an invocation fault", () => {
+  const dir = path.join(FIX, "void-killed-no-cap");
+  const record: AttemptFields = JSON.parse(fs.readFileSync(path.join(dir, "attempt.json"), "utf-8"));
+  record.invocations[1].capKind = "wallclock";
+  assert.deepEqual(classifyVoid(record, readTranscripts({ record, dir })), []);
+});
+
 test("a successful result that mentions a rate limit is not a void", () => {
   const dir = path.join(FIX, "pass-unaided");
   const record: AttemptFields = JSON.parse(fs.readFileSync(path.join(dir, "attempt.json"), "utf-8"));

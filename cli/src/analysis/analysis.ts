@@ -108,10 +108,12 @@ export function headlineOf(ratios: (number | null)[]): number | null {
 }
 
 /**
- * The verdict table (§9), applied in the table's order:
- *   Large gap    all three tests significant (p <= alpha) and headline >= threshold
+ * The verdict table (§9, as amended):
+ *   Large gap    all three tests significant (p <= alpha), headline >= threshold, and upper end >= threshold
  *   No large gap upper end of the interval < threshold
  *   Inconclusive anything else
+ * If all three tests are significant and the headline is at least the threshold but the upper end is below it,
+ * the two rows disagree; the design rules this Inconclusive, and the report says why.
  */
 export function decideVerdict(
   tests: { comparator: string; p: number }[],
@@ -122,14 +124,15 @@ export function decideVerdict(
 ): VerdictDecision {
   const allSignificant = tests.length === COMPARATORS.length && tests.every((t) => Number.isFinite(t.p) && t.p <= alpha);
   const headlineAtLeastThreshold = headline !== null && headline >= threshold;
-  const upperBelowThreshold = upper !== null && !Number.isNaN(upper) && upper < threshold;
+  const upperKnown = upper !== null && !Number.isNaN(upper);
+  const upperBelowThreshold = upperKnown && upper! < threshold;
   const notes: string[] = [];
   let verdict: Verdict;
-  if (allSignificant && headlineAtLeastThreshold) {
+  if (allSignificant && headlineAtLeastThreshold && upperBelowThreshold) {
+    verdict = "Inconclusive";
+    notes.push(`The rows disagree: all three tests are significant and the headline is at least ${threshold}, but the interval's upper end is below ${threshold}. The design rules this Inconclusive.`);
+  } else if (allSignificant && headlineAtLeastThreshold && upperKnown) {
     verdict = "Large gap";
-    if (upperBelowThreshold) {
-      notes.push(`The interval's upper end is below ${threshold} although the headline is not. The table's first row decides.`);
-    }
   } else if (upperBelowThreshold) {
     verdict = "No large gap";
     notes.push(`A gap of ${threshold} times or more is ruled out. This does not mean there is no gap.`);

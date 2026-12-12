@@ -5,6 +5,7 @@
  */
 import { TOOLS, TOOL_NAMES } from "../../src/analysis/constants.js";
 import { judgeRuns } from "../../src/analysis/study.js";
+import { VOID_RULES } from "../../src/analysis/voids.js";
 import { parseArgs, die } from "./args.js";
 
 const args = parseArgs(process.argv.slice(2));
@@ -15,12 +16,14 @@ const voids = judged.all.filter((j) => j.void).map((j) => ({
 }));
 const table = TOOLS.map((tool) => {
   const recs = judged.all.filter((j) => j.attempt.tool === tool && !j.attempt.sentinel);
-  return { tool, attempts: recs.length, voids: recs.filter((j) => j.void).length };
+  const byRule = Object.fromEntries(VOID_RULES.map((r) => [r, recs.filter((j) => j.reasons.some((x) => x.rule === r)).length]));
+  return { tool, attempts: recs.length, voids: recs.filter((j) => j.void).length, byRule };
 });
 if (args.has("json")) {
   console.log(JSON.stringify({ voids, table }, null, 2));
 } else {
   for (const v of voids) console.log(`${v.attemptId}${v.sentinel ? " (sentinel)" : ""}${v.latest ? "" : " (previous)"}\n  ${v.reasons.map((r) => `${r.rule}: ${r.detail}`).join("\n  ")}`);
-  console.log(`\nTool          Attempts  Voids (sentinels excluded)`);
-  for (const r of table) console.log(`${TOOL_NAMES[r.tool].padEnd(14)}${String(r.attempts).padStart(8)}${String(r.voids).padStart(7)}`);
+  console.log(`\nSentinels excluded. An attempt is counted once under each rule it breaks.`);
+  console.log(`${"Tool".padEnd(14)}${"Attempts".padStart(9)}${"Voids".padStart(7)}${VOID_RULES.map((r) => r.padStart(18)).join("")}`);
+  for (const r of table) console.log(`${TOOL_NAMES[r.tool].padEnd(14)}${String(r.attempts).padStart(9)}${String(r.voids).padStart(7)}${VOID_RULES.map((k) => String(r.byRule[k]).padStart(18)).join("")}`);
 }

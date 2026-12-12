@@ -12,6 +12,7 @@ export interface InvocationFields {
   index: number;
   kind: "initial" | "recovery";
   exitReason: "completed" | "cap_reached" | "killed" | "error";
+  capKind: "responses" | "wallclock" | null;
   costUsd: number | null;
   modelUsage: Record<string, {
     inputTokens: number; outputTokens: number; cacheReadInputTokens: number;
