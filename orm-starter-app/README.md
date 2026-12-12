@@ -1,15 +1,15 @@
-# ORM Benchmark Starter App
+# ProjectHub
 
-Baseline Next.js application used for the **ORM** benchmark category. Each ORM tool benchmark starts from a clean copy of this app.
+A small project management app.
 
 ## Stack
 
 - **Framework:** Next.js 14 (App Router)
 - **Database:** PostgreSQL (connection via `DATABASE_URL` in `.env`)
 - **UI:** Tailwind CSS + shadcn/ui
-- **Data layer:** Mock data in `src/lib/mock-data.ts` (no ORM installed)
+- **Data:** Mock data in `src/lib/mock-data.ts`. Seed data for a database in `seed-data.json`.
 
-## Routes
+## Pages
 
 | Route | Description |
 |-------|-------------|
@@ -17,23 +17,30 @@ Baseline Next.js application used for the **ORM** benchmark category. Each ORM t
 | `/dashboard` | Organization stats overview |
 | `/projects` | Project list |
 | `/projects/[id]` | Project detail with task list |
+| `/projects/[id]/tasks/new` | New task form |
+| `/projects/[id]/archived` | Archived tasks |
 
 ## API Routes
 
 | Endpoint | Description |
 |----------|-------------|
 | `GET /api/dashboard` | Dashboard stats |
-| `GET /api/projects` | List projects |
+| `GET /api/projects` | List projects with task counts |
+| `GET /api/projects/[id]` | One project with its tasks |
 | `GET /api/projects/[id]/tasks` | List tasks for a project |
+| `POST /api/projects/[id]/tasks` | Create a task (not stored yet) |
+| `POST /api/projects/[id]/tasks/[taskId]/move` | Move a task to another project (not implemented) |
+| `POST /api/projects/[id]/tasks/[taskId]/archive` | Archive a task (not implemented) |
+| `POST /api/projects/[id]/tasks/[taskId]/restore` | Restore an archived task (not implemented) |
 
 ## Data Model
 
 Defined in `src/lib/mock-data.ts`:
 
-- **Organization** — id, name, slug
-- **User** — id, name, email, role, organizationId
-- **Project** — id, name, description, organizationId
-- **Task** — id, title, description, status, priority, projectId, assigneeId
+- **Organization**: id, name, slug
+- **User**: id, name, email, role, organizationId
+- **Project**: id, name, description, status, organizationId
+- **Task**: id, title, description, status, priority, dueDate, createdAt, projectId, assigneeId
 
 ## Setup
 
@@ -42,7 +49,3 @@ npm install
 cp .env.example .env   # Set DATABASE_URL
 npm run dev
 ```
-
-## How It's Used
-
-The benchmark CLI copies this directory into `runs/orm/<tool>/`, initializes git, and asks the agent to replace the mock data layer with a real ORM. The agent must install the ORM, define schemas matching the existing data model, and wire up all pages and API routes to use the database.
