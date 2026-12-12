@@ -1,0 +1,623 @@
+{
+  "organizations": [
+    {
+      "id": 11,
+      "name": "Harbor Logistics",
+      "slug": "harbor-logistics"
+    },
+    {
+      "id": 12,
+      "name": "Pinecrest Clinic",
+      "slug": "pinecrest-clinic"
+    },
+    {
+      "id": 13,
+      "name": "Juniper Labs",
+      "slug": "juniper-labs"
+    },
+    {
+      "id": 14,
+      "name": "Quarry Lane Books",
+      "slug": "quarry-lane-books"
+    }
+  ],
+  "users": [
+    {
+      "id": 21,
+      "name": "Priya Raman",
+      "email": "priya@harborlogistics.test",
+      "role": "admin",
+      "organizationId": 11
+    },
+    {
+      "id": 22,
+      "name": "Tomas Ortega",
+      "email": "tomas@harborlogistics.test",
+      "role": "member",
+      "organizationId": 11
+    },
+    {
+      "id": 23,
+      "name": "Wen Li",
+      "email": "wen@harborlogistics.test",
+      "role": "member",
+      "organizationId": 11
+    },
+    {
+      "id": 24,
+      "name": "Grace Okafor",
+      "email": "grace@pinecrest.test",
+      "role": "admin",
+      "organizationId": 12
+    },
+    {
+      "id": 25,
+      "name": "Mateo Rossi",
+      "email": "mateo@pinecrest.test",
+      "role": "viewer",
+      "organizationId": 12
+    },
+    {
+      "id": 26,
+      "name": "Hana Sato",
+      "email": "hana@juniperlabs.test",
+      "role": "admin",
+      "organizationId": 13
+    },
+    {
+      "id": 27,
+      "name": "Sam Whitfield",
+      "email": "sam@quarrylane.test",
+      "role": "member",
+      "organizationId": 14
+    }
+  ],
+  "projects": [
+    {
+      "id": 31,
+      "name": "Fleet Tracker",
+      "description": "Live map of every delivery truck and its route",
+      "status": "active",
+      "organizationId": 11
+    },
+    {
+      "id": 32,
+      "name": "Warehouse Scanner",
+      "description": "Handheld barcode scanning for inbound pallets",
+      "status": "planning",
+      "organizationId": 11
+    },
+    {
+      "id": 33,
+      "name": "Patient Portal",
+      "description": "Online booking and messaging for clinic patients",
+      "status": "active",
+      "organizationId": 12
+    },
+    {
+      "id": 34,
+      "name": "Lab Results Import",
+      "description": "Nightly import of results from the partner lab",
+      "status": "archived",
+      "organizationId": 12
+    },
+    {
+      "id": 35,
+      "name": "Grant Reports",
+      "description": "Quarterly reporting for research grants",
+      "status": "active",
+      "organizationId": 13
+    },
+    {
+      "id": 36,
+      "name": "Shelf Inventory",
+      "description": "Count and label every shelf in the shop",
+      "status": "planning",
+      "organizationId": 14
+    },
+    {
+      "id": 37,
+      "name": "Catalog Search",
+      "description": "Search the book catalog by title, author and ISBN",
+      "status": "active",
+      "organizationId": 14
+    }
+  ],
+  "tasks": [
+    {
+      "id": 101,
+      "title": "Pick map tile provider",
+      "description": "Compare three tile providers on price and coverage",
+      "status": "done",
+      "priority": "high",
+      "dueDate": "2026-03-02",
+      "createdAt": "2026-01-14T09:30:00Z",
+      "projectId": 31,
+      "assigneeId": 21
+    },
+    {
+      "id": 102,
+      "title": "Draft booking flow",
+      "description": "Sketch the steps a patient takes to book a visit",
+      "status": "in_progress",
+      "priority": "high",
+      "dueDate": "2026-04-10",
+      "createdAt": "2026-02-03T11:00:00Z",
+      "projectId": 33,
+      "assigneeId": 24
+    },
+    {
+      "id": 103,
+      "title": "Store GPS pings",
+      "description": "Save one position per truck every thirty seconds",
+      "status": "in_progress",
+      "priority": "urgent",
+      "dueDate": "2026-03-20",
+      "createdAt": "2026-01-09T08:15:00Z",
+      "projectId": 31,
+      "assigneeId": 22
+    },
+    {
+      "id": 104,
+      "title": "Show trucks on map",
+      "description": "Draw a marker for each truck at its last position",
+      "status": "todo",
+      "priority": "high",
+      "dueDate": "2026-04-01",
+      "createdAt": "2026-01-20T13:45:00Z",
+      "projectId": 31,
+      "assigneeId": 21
+    },
+    {
+      "id": 105,
+      "title": "Collect spending totals",
+      "description": "Pull spending per grant from the finance export",
+      "status": "todo",
+      "priority": "medium",
+      "dueDate": null,
+      "createdAt": "2026-02-11T10:20:00Z",
+      "projectId": 35,
+      "assigneeId": 26
+    },
+    {
+      "id": 106,
+      "title": "Route history view",
+      "description": "Let a dispatcher replay one truck's route for a day",
+      "status": "todo",
+      "priority": "medium",
+      "dueDate": "2026-05-15",
+      "createdAt": "2026-01-11T16:00:00Z",
+      "projectId": 31,
+      "assigneeId": 23
+    },
+    {
+      "id": 107,
+      "title": "Choose scanner hardware",
+      "description": "Test two handheld models in the loading bay",
+      "status": "done",
+      "priority": "medium",
+      "dueDate": "2026-02-27",
+      "createdAt": "2026-01-05T07:50:00Z",
+      "projectId": 32,
+      "assigneeId": 22
+    },
+    {
+      "id": 108,
+      "title": "Geofence alerts",
+      "description": "Alert when a truck leaves its planned corridor",
+      "status": "todo",
+      "priority": "urgent",
+      "dueDate": "2026-04-22",
+      "createdAt": "2026-02-01T09:00:00Z",
+      "projectId": 31,
+      "assigneeId": 22
+    },
+    {
+      "id": 109,
+      "title": "Index book titles",
+      "description": "Build the title index used by search",
+      "status": "in_progress",
+      "priority": "high",
+      "dueDate": "2026-03-31",
+      "createdAt": "2026-01-28T15:10:00Z",
+      "projectId": 37,
+      "assigneeId": 27
+    },
+    {
+      "id": 110,
+      "title": "Driver login",
+      "description": "Drivers sign in on the tablet at shift start",
+      "status": "done",
+      "priority": "high",
+      "dueDate": "2026-02-14",
+      "createdAt": "2026-01-02T08:00:00Z",
+      "projectId": 31,
+      "assigneeId": 23
+    },
+    {
+      "id": 111,
+      "title": "Send reminder texts",
+      "description": "Text patients a day before their visit",
+      "status": "todo",
+      "priority": "medium",
+      "dueDate": "2026-05-01",
+      "createdAt": "2026-02-19T12:30:00Z",
+      "projectId": 33,
+      "assigneeId": null
+    },
+    {
+      "id": 112,
+      "title": "Offline ping buffer",
+      "description": "Keep pings on the tablet when there is no signal",
+      "status": "todo",
+      "priority": "high",
+      "dueDate": null,
+      "createdAt": "2026-01-25T10:10:00Z",
+      "projectId": 31,
+      "assigneeId": 21
+    },
+    {
+      "id": 113,
+      "title": "Map lab codes",
+      "description": "Match partner lab codes to our test names",
+      "status": "done",
+      "priority": "high",
+      "dueDate": "2025-11-30",
+      "createdAt": "2025-10-12T09:00:00Z",
+      "projectId": 34,
+      "assigneeId": 24
+    },
+    {
+      "id": 114,
+      "title": "Estimated arrival times",
+      "description": "Show an arrival estimate for each stop",
+      "status": "in_progress",
+      "priority": "medium",
+      "dueDate": "2026-05-30",
+      "createdAt": "2026-02-06T14:20:00Z",
+      "projectId": 31,
+      "assigneeId": 21
+    },
+    {
+      "id": 115,
+      "title": "Fuel stop markers",
+      "description": "Mark fuel stations along each planned route",
+      "status": "todo",
+      "priority": "low",
+      "dueDate": null,
+      "createdAt": "2026-01-17T11:35:00Z",
+      "projectId": 31,
+      "assigneeId": null
+    },
+    {
+      "id": 116,
+      "title": "Report template",
+      "description": "Agree the report layout with the grants office",
+      "status": "done",
+      "priority": "low",
+      "dueDate": "2026-01-31",
+      "createdAt": "2026-01-04T09:45:00Z",
+      "projectId": 35,
+      "assigneeId": 26
+    },
+    {
+      "id": 117,
+      "title": "Dispatcher notes",
+      "description": "Free-text notes on a delivery for the dispatcher",
+      "status": "todo",
+      "priority": "low",
+      "dueDate": "2026-06-12",
+      "createdAt": "2026-01-30T17:05:00Z",
+      "projectId": 31,
+      "assigneeId": 23
+    },
+    {
+      "id": 118,
+      "title": "Pallet label format",
+      "description": "Define the barcode format printed on pallet labels",
+      "status": "todo",
+      "priority": "high",
+      "dueDate": "2026-03-12",
+      "createdAt": "2026-02-08T08:40:00Z",
+      "projectId": 32,
+      "assigneeId": 23
+    },
+    {
+      "id": 119,
+      "title": "Speed limit warnings",
+      "description": "Warn the dispatcher when a truck is over the limit",
+      "status": "todo",
+      "priority": "medium",
+      "dueDate": "2026-06-01",
+      "createdAt": "2026-01-07T12:00:00Z",
+      "projectId": 31,
+      "assigneeId": 22
+    },
+    {
+      "id": 120,
+      "title": "Daily mileage report",
+      "description": "Email total miles per truck each morning",
+      "status": "done",
+      "priority": "medium",
+      "dueDate": "2026-02-20",
+      "createdAt": "2026-01-13T06:30:00Z",
+      "projectId": 31,
+      "assigneeId": 21
+    },
+    {
+      "id": 121,
+      "title": "Message inbox",
+      "description": "Patients can read replies from clinic staff",
+      "status": "todo",
+      "priority": "high",
+      "dueDate": "2026-06-05",
+      "createdAt": "2026-01-26T10:00:00Z",
+      "projectId": 33,
+      "assigneeId": 25
+    },
+    {
+      "id": 122,
+      "title": "Traffic layer",
+      "description": "Overlay current traffic on the dispatcher map",
+      "status": "in_progress",
+      "priority": "low",
+      "dueDate": null,
+      "createdAt": "2026-02-12T09:25:00Z",
+      "projectId": 31,
+      "assigneeId": null
+    },
+    {
+      "id": 123,
+      "title": "Author name matching",
+      "description": "Treat initials and full names as the same author",
+      "status": "todo",
+      "priority": "medium",
+      "dueDate": "2026-04-18",
+      "createdAt": "2026-02-02T13:00:00Z",
+      "projectId": 37,
+      "assigneeId": 27
+    },
+    {
+      "id": 124,
+      "title": "Assign stops to trucks",
+      "description": "Drag a stop onto a truck to assign it",
+      "status": "todo",
+      "priority": "high",
+      "dueDate": "2026-04-08",
+      "createdAt": "2026-01-19T15:55:00Z",
+      "projectId": 31,
+      "assigneeId": 22
+    },
+    {
+      "id": 125,
+      "title": "Retry failed imports",
+      "description": "Retry the nightly import up to three times",
+      "status": "done",
+      "priority": "medium",
+      "dueDate": "2025-12-10",
+      "createdAt": "2025-10-20T22:00:00Z",
+      "projectId": 34,
+      "assigneeId": 25
+    },
+    {
+      "id": 126,
+      "title": "Maintenance due flags",
+      "description": "Flag trucks that are due for a service",
+      "status": "todo",
+      "priority": "medium",
+      "dueDate": "2026-05-05",
+      "createdAt": "2026-01-23T08:05:00Z",
+      "projectId": 31,
+      "assigneeId": 21
+    },
+    {
+      "id": 127,
+      "title": "Customer tracking link",
+      "description": "Send customers a link to follow their delivery",
+      "status": "in_progress",
+      "priority": "high",
+      "dueDate": "2026-04-28",
+      "createdAt": "2026-01-06T10:45:00Z",
+      "projectId": 31,
+      "assigneeId": 23
+    },
+    {
+      "id": 128,
+      "title": "Clinic hours page",
+      "description": "Show opening hours per clinic location",
+      "status": "done",
+      "priority": "low",
+      "dueDate": "2026-02-10",
+      "createdAt": "2026-01-08T09:15:00Z",
+      "projectId": 33,
+      "assigneeId": 24
+    },
+    {
+      "id": 129,
+      "title": "Proof of delivery photo",
+      "description": "Driver takes a photo at each drop-off",
+      "status": "todo",
+      "priority": "urgent",
+      "dueDate": "2026-03-25",
+      "createdAt": "2026-02-04T11:50:00Z",
+      "projectId": 31,
+      "assigneeId": 22
+    },
+    {
+      "id": 130,
+      "title": "Export to PDF",
+      "description": "Produce the quarterly report as a PDF",
+      "status": "in_progress",
+      "priority": "medium",
+      "dueDate": "2026-04-15",
+      "createdAt": "2026-01-29T14:00:00Z",
+      "projectId": 35,
+      "assigneeId": null
+    },
+    {
+      "id": 131,
+      "title": "Idle time alerts",
+      "description": "Alert when a truck idles for more than ten minutes",
+      "status": "todo",
+      "priority": "low",
+      "dueDate": "2026-06-20",
+      "createdAt": "2026-01-10T07:20:00Z",
+      "projectId": 31,
+      "assigneeId": 21
+    },
+    {
+      "id": 132,
+      "title": "Receiving dashboard",
+      "description": "Count pallets received per hour",
+      "status": "in_progress",
+      "priority": "medium",
+      "dueDate": null,
+      "createdAt": "2026-02-15T16:30:00Z",
+      "projectId": 32,
+      "assigneeId": 22
+    },
+    {
+      "id": 133,
+      "title": "Shift handover summary",
+      "description": "Summary of open deliveries at the end of a shift",
+      "status": "done",
+      "priority": "low",
+      "dueDate": "2026-03-01",
+      "createdAt": "2026-01-27T18:00:00Z",
+      "projectId": 31,
+      "assigneeId": 22
+    },
+    {
+      "id": 134,
+      "title": "Search by ISBN",
+      "description": "Exact match search on ISBN-10 and ISBN-13",
+      "status": "done",
+      "priority": "high",
+      "dueDate": "2026-02-25",
+      "createdAt": "2026-01-12T10:30:00Z",
+      "projectId": 37,
+      "assigneeId": 27
+    },
+    {
+      "id": 135,
+      "title": "Weekend route planner",
+      "description": "Plan routes for the smaller weekend fleet",
+      "status": "todo",
+      "priority": "medium",
+      "dueDate": null,
+      "createdAt": "2026-02-09T09:10:00Z",
+      "projectId": 31,
+      "assigneeId": 23
+    },
+    {
+      "id": 136,
+      "title": "Cancel a booking",
+      "description": "Patients can cancel up to a day before",
+      "status": "in_progress",
+      "priority": "medium",
+      "dueDate": "2026-05-20",
+      "createdAt": "2026-02-14T11:40:00Z",
+      "projectId": 33,
+      "assigneeId": 24
+    },
+    {
+      "id": 137,
+      "title": "Export trips to CSV",
+      "description": "Download a day's trips as a spreadsheet file",
+      "status": "in_progress",
+      "priority": "low",
+      "dueDate": "2026-05-25",
+      "createdAt": "2026-01-15T13:30:00Z",
+      "projectId": 31,
+      "assigneeId": 21
+    },
+    {
+      "id": 138,
+      "title": "Import audit log",
+      "description": "Record who ran each manual import",
+      "status": "done",
+      "priority": "low",
+      "dueDate": "2025-12-01",
+      "createdAt": "2025-11-02T10:00:00Z",
+      "projectId": 34,
+      "assigneeId": null
+    },
+    {
+      "id": 139,
+      "title": "Truck capacity check",
+      "description": "Warn when assigned stops exceed truck capacity",
+      "status": "todo",
+      "priority": "high",
+      "dueDate": "2026-04-12",
+      "createdAt": "2026-01-31T08:25:00Z",
+      "projectId": 31,
+      "assigneeId": null
+    },
+    {
+      "id": 140,
+      "title": "Damaged goods report",
+      "description": "Record damaged items at the receiving desk",
+      "status": "todo",
+      "priority": "low",
+      "dueDate": "2026-05-10",
+      "createdAt": "2026-01-22T12:10:00Z",
+      "projectId": 32,
+      "assigneeId": null
+    },
+    {
+      "id": 141,
+      "title": "Staff rota view",
+      "description": "Show which doctors work which days",
+      "status": "todo",
+      "priority": "low",
+      "dueDate": null,
+      "createdAt": "2026-01-18T15:00:00Z",
+      "projectId": 33,
+      "assigneeId": 25
+    },
+    {
+      "id": 142,
+      "title": "Night mode map",
+      "description": "Darker map colours for night shifts",
+      "status": "in_progress",
+      "priority": "low",
+      "dueDate": "2026-06-30",
+      "createdAt": "2026-01-21T20:00:00Z",
+      "projectId": 31,
+      "assigneeId": 22
+    },
+    {
+      "id": 143,
+      "title": "Results page layout",
+      "description": "Show cover, title, author and stock on each result",
+      "status": "in_progress",
+      "priority": "low",
+      "dueDate": "2026-05-02",
+      "createdAt": "2026-02-17T09:00:00Z",
+      "projectId": 37,
+      "assigneeId": null
+    },
+    {
+      "id": 144,
+      "title": "Scanner battery alerts",
+      "description": "Warn when a scanner battery is below twenty percent",
+      "status": "done",
+      "priority": "low",
+      "dueDate": "2026-03-05",
+      "createdAt": "2026-02-05T07:15:00Z",
+      "projectId": 32,
+      "assigneeId": 23
+    },
+    {
+      "id": 145,
+      "title": "Funder contact list",
+      "description": "Keep one contact per funder with their email",
+      "status": "in_progress",
+      "priority": "low",
+      "dueDate": "2026-05-12",
+      "createdAt": "2026-02-16T11:05:00Z",
+      "projectId": 35,
+      "assigneeId": null
+    }
+  ]
+}

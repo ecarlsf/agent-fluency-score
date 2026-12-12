@@ -1,0 +1,23 @@
+
+> orm-starter-app@0.1.0 build
+> next build
+
+  ▲ Next.js 14.2.35
+  - Environments: .env
+
+   Creating an optimized production build ...
+Failed to compile.
+
+./src/app/api/tasks/route.ts:14:7
+Type error: Property 'projectId' does not exist on type '{ id: number; title: string; }'.
+
+  12 |   const rows = await db.select().from(tasks);
+  13 |   return NextResponse.json(rows.map((r) => ({
+> 14 |     projectId: r.projectId,
+     |       ^
+  15 |   })));
+  16 | }
+Error: Command failed with exit code 1
+    at ChildProcess.exithandler (node:child_process:422:12)
+    at /private/var/folders/xy/abc123/T/afs-attempt-0042/workspace/node_modules/next/dist/build/index.js:371:19
+Next.js build worker exited with code: 1 and signal: null

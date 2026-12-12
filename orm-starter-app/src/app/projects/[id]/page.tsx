@@ -40,7 +40,7 @@ export default function ProjectDetailPage({
   const org = organizations.find((o) => o.id === project.organizationId);
   const projectTasks = getTasksForProject(projectId);
 
-  // Filter stubs — searchParams are accepted but filtering is non-functional until ORM is wired
+  // Filters are accepted but not applied yet
   void searchParams.status;
   void searchParams.assignee;
 

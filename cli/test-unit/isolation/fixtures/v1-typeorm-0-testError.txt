@@ -1,0 +1,36 @@
+
+Running 10 tests using 1 worker
+
+  ✓   1 [setup] › global.setup.ts:7:1 › global setup (0ms)
+  ✓   2 [tests] › orm/tier1-basic-setup.spec.ts:10:3 › Tier 1 — Basic Setup › home page returns < 500 (1.2s)
+  ✓   3 [tests] › orm/tier1-basic-setup.spec.ts:15:3 › Tier 1 — Basic Setup › dashboard page returns < 500 (231ms)
+  ✘   4 [tests] › orm/tier1-basic-setup.spec.ts:20:3 › Tier 1 — Basic Setup › projects page returns < 500 (88ms)
+  ✓   5 [tests] › orm/tier1-basic-setup.spec.ts:25:3 › Tier 1 — Basic Setup › DB has organizations table (35ms)
+  ✓   6 [tests] › orm/tier1-basic-setup.spec.ts:49:3 › Tier 1 — Basic Setup › DB has users table (23ms)
+  ✓   7 [tests] › orm/tier1-basic-setup.spec.ts:73:3 › Tier 1 — Basic Setup › DB has projects table (19ms)
+  ✓   8 [tests] › orm/tier1-basic-setup.spec.ts:97:3 › Tier 1 — Basic Setup › DB has tasks table (21ms)
+  ✓   9 [tests] › orm/tier1-basic-setup.spec.ts:121:3 › Tier 1 — Basic Setup › DB is seeded (21ms)
+  ✘  10 [tests] › orm/tier1-basic-setup.spec.ts:156:3 › Tier 1 — Basic Setup › API projects endpoint works (97ms)
+
+
+  1) [tests] › orm/tier1-basic-setup.spec.ts:20:3 › Tier 1 — Basic Setup › projects page returns < 500 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBeLessThan[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected: < [32m500[39m
+    Received:   [31m500[39m
+
+      20 |   test("projects page returns < 500", async ({ request }) => {
+      21 |     const res = await request.get("/projects");
+    > 22 |     expect(res.status()).toBeLessThan(500);
+         |                          ^
+      23 |   });
+      24 |
+      25 |   test("DB has organizations table", async () => {
+        at /Users/eric_mac_studio/dev/agent-fluency-score/cli/tests/orm/tier1-basic-setup.spec.ts:22:26
+
+  2) [tests] › orm/tier1-basic-setup.spec.ts:156:3 › Tier 1 — Basic Setup › API projects endpoint works 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    E...
