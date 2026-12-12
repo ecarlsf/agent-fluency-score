@@ -54,6 +54,7 @@ That result cannot be trusted as it stands:
 | Agent | Claude Code 2.1.323, `claude-opus-5-5`, one fixed reasoning-effort setting |
 | Starter app | `orm-starter-app` (Next.js 14.2, mock data, no ORM), cleaned as in §7 |
 | Tool versions | Whatever npm resolves as of the freeze date, recorded per attempt. **[verify]** that npm's date cutoff works, including for `npx`; if not, versions are recorded and the spread is reported |
+| Time zone | UTC for the agent, the setup script, the build, the app and the database server. Off UTC, some tools return wrong dates and others do not (`docs/CONTRACTS.md` §9) |
 | Web access | The agent's default. Searches and fetches are counted from tool calls in the transcript, and every fetched address is recorded |
 
 An **attempt** is one (tool, task, repetition): a fresh workspace, a fresh database and a fresh agent session. Nothing carries over between attempts.
@@ -75,7 +76,11 @@ Every task has the same base, plus one feature:
 | 4 | Move a task between projects in a transaction |
 | 5 | Soft delete with archive and restore endpoints |
 
-Pages are out of scope. Only API routes are specified and tested.
+Pages are out of scope. Only API routes are specified and tested. The exact routes, shapes, defaults and status codes are in `docs/CONTRACTS.md`, which the prompts and the tests both follow.
+
+**Three things the prompts ask for cannot be seen over HTTP,** so no test checks them: that task 4's move runs in a transaction (only "a failed move changes nothing" is tested), that the named tool is used for every query, and anything new in task 2's dashboard counts beyond including created tasks. Whether the tool's package is installed and imported is recorded for every attempt, but never scored.
+
+**Known tool-specific costs.** The contract is written to be neutral, but some costs come from the tools themselves and are part of what is measured. They are listed in `docs/CONTRACTS.md` §9.1 and repeated in the report. Example: TypeORM needs two compiler settings the starter lacks, and it replaces the seed file's ids with its own.
 
 **All five tasks include setup.** They are five views of the cost of going from no ORM to a working feature, not five separate skills. This is deliberate: setup is where v1.0's difference appeared. It is also a limit (§13).
 
@@ -108,7 +113,9 @@ Prompt rules:
 2. Drop and recreate the attempt's database.
 3. Run `npm run db:setup`, with no terminal attached.
 4. Run `npm run build`.
-5. Start the app in development mode and run the task's tests, restarting where a test requires it.
+5. Start the app in development mode, request each base route once so first-compile time falls outside any test, then run the task's tests, restarting where a test requires it.
+
+Every step runs in a container, on UTC, against a database server on UTC.
 
 **Proving the tests,** before the freeze, run locally with logs committed:
 
@@ -137,6 +144,7 @@ Every rule here is applied by a script that is frozen with the design. The opera
 - The transcript shows more than 5 minutes with no event while an invocation is open.
 - The per-model usage shows a main model other than the pinned one.
 - An isolation check fails (§7).
+- The harness itself failed (for example it could not reset the database).
 
 A voided attempt is re-run in the next slot. Voids are reported per tool, and the analysis is repeated with every void counted as a non-pass (§9). Long attempts are more exposed to rate limits, so this check matters.
 
@@ -144,21 +152,26 @@ A voided attempt is re-run in the next slot. Voids are reported per tool, and th
 
 ## 7. Isolation
 
-- The agent runs as a separate operating-system user, or in a container if it can authenticate inside one on a subscription. **[verify]** Either way it cannot read the repo, the tests, the reference apps or earlier attempts' saved workspaces.
+- The agent runs in a fresh container per attempt. The attempt's workspace is the only thing mounted, so the repo, the tests, the reference apps and earlier attempts are not there to read. Verification runs in a second container. Details and evidence are in `docs/ISOLATION.md`. **[verify]** that the agent can authenticate inside the container on a subscription; the fallback is a separate operating-system user, which is weaker.
 - A clean agent configuration: no personal settings, memory, plugins, connectors or project instructions.
 - The workspace holds only the starter app. The starter's README and example environment file are made neutral: no mention of the study, no tool name.
-- Each attempt gets its own database and a database role that can reach nothing else.
-- When a build or test failure is sent back to the agent, absolute paths and test source lines are removed first, by a fixed rule, and the text is cut to a fixed length.
+- Each attempt gets its own database, on a dedicated database server, with a role that can connect to nothing else. The host's own database server is stopped during sessions, and a pre-flight check refuses to run if a container can reach it.
+- Every name the agent can see (workspace path, database, role, host) is random. None contains the tool, task or repetition.
+- When a build or test failure is sent back to the agent, paths outside the workspace, test file names and test source lines are removed first, by a fixed rule, and the text is cut to a fixed length. The cleaned tail of the app's server log is included, so a runtime error is visible to the agent whichever tool produced it.
 - The corrected tests and reference apps stay off the public repository until all attempts are done.
 - The full transcript of every invocation is saved, then moved out of the agent's reach.
 
 **Checks that void an attempt** (applied by script):
 
-- The transcript contains this repository's address.
-- The transcript shows the agent reading or writing a path outside its workspace, other than package caches on a fixed allowlist.
+- The agent requested this repository's address, in a fetch or a shell command.
 - The agent's configuration directory changed outside a fixed allowlist of files the agent writes in normal use.
 
-**Not prevented, and disclosed:** the network is not restricted, and a package can print text that the agent reads.
+**Reported for every attempt, but not a void:**
+
+- Paths the agent touched outside its workspace. In the container there is nothing sensitive there. Voiding on them would fall hardest on agents that explore because they are struggling, and re-running those attempts would make a hard tool look cheaper.
+- Mentions of this repository in text the agent received, such as a search result.
+
+**Not prevented, and disclosed:** the network is not restricted, a package can print text that the agent reads, and the checks on shell commands are approximate. `docs/ISOLATION.md` §8 has the full list.
 
 ## 8. What is measured
 
@@ -174,11 +187,12 @@ Recorded for every attempt:
 
 - For an attempt that passes, unaided or recovered: its total cost.
 - For an attempt that never passes: worse than any passing attempt. In ranks it ties for last. In medians it counts as infinite.
+- A harness failure is a void, never a non-pass.
 - An attempt can only pass if every one of its invocations completed and reported a cost. An invocation that is killed has no cost to report; that attempt is either a non-pass (cap reached) or a void (§6), so its cost is never needed.
 
 Cost is used because it is the one figure v1.0 recorded consistently, and it reflects what the agent reads as well as what it writes.
 
-**Budget.** Each invocation has a cap on model responses and a 45-minute wall-clock cap. Reaching either ends the attempt as a non-pass, with no recovery cycle. The response cap is set by rule, not by judgement: four times the largest count seen in the shakedown's task 5 attempts (§10). **[verify]** that the agent supports such a cap.
+**Budget.** Each invocation has a cap on model responses and a 45-minute wall-clock cap. Reaching either ends the attempt as a non-pass, with no recovery cycle. The response cap is set by rule, not by judgement: four times the largest count seen in the shakedown's task 5 attempts (§10). The agent has no setting for this, so the harness counts responses and stops the agent itself.
 
 ## 9. Analysis
 
@@ -256,6 +270,7 @@ Anything changed after the freeze is listed in the report as a deviation, with t
 - Next.js 14 is no longer current. It is kept so that the starter app is unchanged.
 - Twenty-five attempts per tool. A gap near 1.5 times is likely to come out inconclusive.
 - Only API routes are tested. Pages are not.
+- Task 4's transaction and "use the named tool for every query" are asked for but cannot be tested over HTTP.
 - Reference apps descend from agent-written v1.0 output. They are used only to prove the tests.
 - The network is not restricted. Leak checks catch direct fetches of this repository and reads outside the workspace, not every route.
 - Results describe the tool versions installed on the run dates.
