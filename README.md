@@ -21,9 +21,9 @@ Drizzle completed 80% of tasks on the first attempt across all three runs. TypeO
 
 Two ORM runs are recorded as failed but are not tool failures. Prisma run 3 task 1 and Kysely run 2 task 1 each hit the 10-minute agent timeout (`spawnSync claude ETIMEDOUT`, exit 143, $0 cost, 0 turns). They understate cost and wall time for those runs. TypeORM has 2 runs (1 and 3). There is no run 2 file. With so few runs, the gaps between tools are small next to the run-to-run spread.
 
-Source: table from `runs/AGGREGATE.md` (ORM Tools). Percentages are the mean first-attempt count divided by 5.
+Source: table from `runs/v1.0/AGGREGATE.md` (ORM Tools). Percentages are the mean first-attempt count divided by 5.
 
-Full per-tool breakdowns with efficiency metrics and code changes: [ORM Scorecard](runs/orm/SCORECARD.md)
+Full per-tool breakdowns with efficiency metrics and code changes: [ORM Scorecard](runs/v1.0/orm/SCORECARD.md)
 
 ## Results — Auth Category (Preliminary)
 
@@ -38,9 +38,9 @@ Auth0, Clerk and PropelAuth were tested 3 times each. NextAuth was tested once. 
 
 > **⚠️ Auth results are preliminary.** All auth runs were made Mar 9–11, 2026. A testing parity issue gave Clerk an advantage (SDK-level test setup). The fix was committed Mar 12 (`eff1f87`). Every auth run predates that fix, and none has been re-collected. Also, auth tasks 2–4 often pass with no code changes. In all 6 Auth0 and Clerk runs they changed zero lines and passed. So most of the spread comes from tasks 1 and 5. Task 1 failed on the first attempt in 7 of 10 auth runs. NextAuth has one run, so it has no spread at all.
 
-Source: table from `runs/AGGREGATE.md` (AUTH Tools). Percentages are the mean first-attempt count divided by 5. The task 1 count (7 of 10) and the zero-change tasks come from the `runs/auth/*/benchmark-log*.json` files.
+Source: table from `runs/v1.0/AGGREGATE.md` (AUTH Tools). Percentages are the mean first-attempt count divided by 5. The task 1 count (7 of 10) and the zero-change tasks come from the `runs/v1.0/auth/*/benchmark-log*.json` files.
 
-Full per-tool breakdowns with efficiency metrics and code changes: [Auth Scorecard](runs/auth/SCORECARD.md)
+Full per-tool breakdowns with efficiency metrics and code changes: [Auth Scorecard](runs/v1.0/auth/SCORECARD.md)
 
 ## Known issues in v1.0
 
@@ -52,7 +52,7 @@ These are known problems with the v1.0 runs. They are the reason v1.0 is called 
 - **Auth free-pass tasks.** Auth tasks 2–4 changed zero lines and passed in all 6 Auth0 and Clerk runs.
 - **Auth runs predate the parity fix.** See the warning in the auth section.
 - **No isolation.** The agent ran with the operator's own Claude Code configuration and inside the repo tree. Full transcripts were not saved.
-- **Tool versions not pinned.** Versions are recorded only in the lockfiles of each tool's last run (`runs/<category>/<tool>/package-lock.json`). The run logs do not record them.
+- **Tool versions not pinned.** Versions are recorded only in the lockfiles of each tool's last run (`runs/v1.0/<category>/<tool>/package-lock.json`). The run logs do not record them.
 - **Closed-book in practice.** Web searches and web fetches are 0 in every run.
 - **Hallucination and doc-dependency fields are placeholders.** The runs wrote `0` and `none` as defaults. They were not measured. The scorecards show `n/a` for them.
 - **Small samples, near-100% pass rate.** 1–3 runs per tool. Almost every task eventually passed, so first-attempt rate and cycles carry most of the signal.
@@ -99,12 +99,12 @@ npx playwright install chromium
 cp ../starter-app/.env.example ../starter-app/.env
 ```
 
-Edit `starter-app/.env` and set your `DATABASE_URL`. For auth benchmarks, you'll also need provider API keys (Clerk, Auth0, etc.) — these go in `runs/auth/<tool>/.env` after setup.
+Edit `starter-app/.env` and set your `DATABASE_URL`. For auth benchmarks, you'll also need provider API keys (Clerk, Auth0, etc.) — these go in `runs/v1.0/auth/<tool>/.env` after setup.
 
 ### Run a benchmark
 
 ```bash
-npx tsx src/index.ts auto-run -c orm -t prisma --force --runs 3
+npx tsx src/index.ts legacy-auto-run -c orm -t prisma --force --runs 3
 ```
 
 ### View results
@@ -117,11 +117,12 @@ npx tsx src/index.ts aggregate
 
 | Command | Description |
 |---------|-------------|
-| `auto-run -c <category> -t <tool>` | Run a fully automated benchmark (no human intervention) |
-| `run -c <category> -t <tool>` | Run a benchmark interactively |
-| `setup -c <category> -t <tool>` | Prepare a tool directory for benchmarking |
-| `scorecard -c <category>` | Generate comparison scorecard from completed runs |
-| `aggregate` | Generate cross-category aggregate report |
+| `attempt -c <category> -t <tool> --task <n> --rep <n> --model <id>` | v2: run one independent attempt in a container (see `docs/HARNESS.md`) |
+| `legacy-auto-run -c <category> -t <tool>` | Run a fully automated benchmark (no human intervention) |
+| `legacy-run -c <category> -t <tool>` | Run a benchmark interactively |
+| `legacy-setup -c <category> -t <tool>` | Prepare a tool directory for benchmarking |
+| `legacy-scorecard -c <category>` | Generate comparison scorecard from completed runs |
+| `aggregate` | Regenerate the v1.0 aggregate report (`runs/v1.0/AGGREGATE.md`) |
 | `list` | List available categories and tools |
 
 **Flags:** `--runs N` runs N independent benchmark runs. `--force` replaces the existing tool directory (preserves `.env`).

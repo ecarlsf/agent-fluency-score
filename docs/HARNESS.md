@@ -1,0 +1,43 @@
+# Harness
+
+How to run one attempt. The study design is in `DESIGN.md`. The log format is in `RUN_LOG_FORMAT.md`.
+
+```bash
+cd cli
+npx tsx src/index.ts attempt -c orm -t drizzle --task 1 --rep 1 \
+  --model <model id> --effort <level> \
+  --work-root /path/outside/the/repo --tests-dir /path/to/tests
+```
+
+- `--model` is required. The command refuses to run without it.
+- `--work-root` (or `AFS_WORK_ROOT`) is required and must be outside the repository. The workspace is `<work-root>/<attemptId>/app`, a copy of the starter app.
+- `--tests-dir` (or `AFS_TESTS_DIR`) is required. Layout: see "Test suite contract" in `RUN_LOG_FORMAT.md`.
+- `--max-responses` caps model responses per invocation. `--wall-clock-minutes` defaults to 45. Reaching either ends the attempt as a non-pass with no recovery.
+- `--isolation container|host-test` picks the implementation (container for a real agent). `--preflight-host-db-port` changes the port the pre-flight probes for the host PostgreSQL (tests only).
+- `--runs-root` defaults to `runs/v2`. `--keep-database` and `--remove-workspace` change what is cleaned up.
+- `--agent stub --stub-script <file>` replays a canned transcript instead of running the agent. Use it to check the harness. `--starter-dir` swaps in another starter app.
+
+One attempt is one (tool, task, repetition): a new workspace, a new database named from the attempt id, a new agent session. After the agent's first response the harness runs the verification procedure. If it fails, the failure output goes through `cleanFailureOutput` and is sent back in the same session, up to 3 times.
+
+## Isolation
+
+The harness takes everything environment-specific from the `Isolation` interface in `src/harness/isolation.ts`. Two implementations exist:
+
+- `container-per-attempt` (`src/harness/container-isolation.ts`, the default for a real agent). It connects the harness to `src/isolation/` and `docs/ISOLATION.md`: one container per attempt that mounts only the workspace; the agent's invocations run as `docker exec` into it; a dedicated PostgreSQL server (`cli/scripts/isolation/start-db.sh`) with one role and database per attempt; verification commands (`db:setup`, `build`, `dev`) run in app containers from the same image; the tests run on the host against `127.0.0.1:<port>`; failure output goes through the fixed cleaner; after the attempt the configuration folder is copied out, escaping symlinks are removed, the workspace is moved to `<work-root>/saved/<id>/workspace`, the void checks run and the saved configuration is scrubbed.
+- `host-test-default` (`hostTestIsolation`). No isolation at all. It exists so the harness can be tested with the stub agent. `attempt --agent claude --isolation host-test` is refused.
+
+Use the container implementation for a stub run with `--isolation container`. It needs the setup in `docs/ISOLATION.md` section 7: the agent image, `start-db.sh`, and the host PostgreSQL stopped (step 4). The admin URL comes from `AFS_ISO_ADMIN_URL`, or from `~/.config/afs-iso/pg-admin-password` and port 55432. A real agent also needs `CLAUDE_CODE_OAUTH_TOKEN` in the harness's environment.
+
+What the interface asks of an implementation, in order of use: `preflight` (any problem ends the attempt as `harness_error` before anything is created), `databaseServerVersion`, `workspacePath`, `createDatabase` (returns the connection string and the timezone, which must be UTC), `prepareAttempt`, `wrapAgentSpawn`, `stopAgentProcesses`, `resetDatabase`, `wrapVerifyCommand`, `appBaseUrl`, `stopApp`, `cleanFailureOutput`, `finishAttempt` (returns outside paths, void reasons, a report and where the workspace was saved), `dropDatabase`. Only the random neutral id may reach anything the agent can see.
+
+The pre-flight of the container implementation refuses to start while the host's own PostgreSQL answers from a container, and checks that the dedicated server runs on UTC.
+
+The agent, `db:setup`, `build` and `dev` run with `TZ=UTC`, and the harness refuses to run if the database reports a timezone other than UTC.
+
+The real adapter settles when the agent process exits, after a short drain of its output, then kills the agent's process group (and asks the isolation layer to stop what is left inside the container). A result event that arrived before any cap decides the outcome.
+
+The host default `cleanFailureOutput` (`src/harness/isolation.ts`) replaces absolute paths with `<path>/<last segment>` and cuts the text to 4000 characters (two thirds head, one third tail). The container implementation uses the fixed rule in `src/isolation/clean-failure-output.ts` (docs/ISOLATION.md section 5), which also appends the cleaned app server log.
+
+The old v1.0 commands are kept as `legacy-*`. They read and write `runs/v1.0/`. `aggregate` regenerates `runs/v1.0/AGGREGATE.md`.
+
+Unit tests: `cd cli && npm run test:unit` runs both test folders. They use a tiny fixture app. Attempt tests need PostgreSQL on the default host and skip with a message if it cannot be reached. `test-unit/container-e2e.test.ts` runs the stub agent through a real container and the dedicated database server, and skips with a message only when Docker, the agent image or the server settings are missing.

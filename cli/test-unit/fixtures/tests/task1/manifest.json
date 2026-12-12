@@ -1,0 +1,8 @@
+{
+  "warmup": ["/value", "/state"],
+  "phases": [
+    { "name": "check-value", "command": ["node", "check-value.mjs"] },
+    { "name": "write-state", "command": ["node", "write-state.mjs"] },
+    { "name": "read-after-restart", "command": ["node", "read-state.mjs"], "restartBefore": true }
+  ]
+}
