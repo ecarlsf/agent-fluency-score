@@ -1,0 +1,445 @@
+{
+  "schemaVersion": 1,
+  "status": "finished",
+  "attemptId": "kysely-t2-r3-20270104T090000Z-dfe9bc",
+  "category": "orm",
+  "tool": "kysely",
+  "task": 2,
+  "rep": 3,
+  "model": {
+    "requested": "claude-opus-5-5",
+    "observed": "claude-opus-5-5",
+    "allObserved": [
+      "claude-opus-5-5"
+    ]
+  },
+  "agent": {
+    "adapter": "claude",
+    "cliVersion": "2.1.323 (Claude Code)",
+    "effort": "high"
+  },
+  "limits": {
+    "maxResponses": 200,
+    "wallClockMs": 2700000,
+    "maxRecoveryCycles": 3
+  },
+  "environment": {
+    "node": "v22.11.0",
+    "postgres": "16.4",
+    "postgresTimezone": "UTC",
+    "os": "linux 6.8.0 x64",
+    "starterAppGitHash": "0000000000000000000000000000000000000000",
+    "starterAppTreeHash": "1111111111111111111111111111111111111111",
+    "starterAppDirty": false,
+    "harnessGitHash": "2222222222222222222222222222222222222222",
+    "harnessDirty": false
+  },
+  "workspace": {
+    "path": "/work/dfed4a80ab/app",
+    "database": "app_9fc7df80",
+    "neutralId": "dfed4a80ab"
+  },
+  "isolation": {
+    "name": "container",
+    "testDefault": false,
+    "preflightOk": true,
+    "outsidePaths": [],
+    "checks": {
+      "voids": [],
+      "report": {
+        "repoMentions": [],
+        "outsidePaths": [],
+        "removedSymlinks": [],
+        "scrubbedKeys": []
+      },
+      "savedWorkspace": "/saved/kysely-t2-r3-20270104T090000Z-dfe9bc"
+    }
+  },
+  "toolUse": {
+    "packages": [
+      {
+        "name": "kysely",
+        "inDependencies": true,
+        "importedUnderSrc": true
+      }
+    ]
+  },
+  "startedAt": "2027-01-04T09:00:00.000Z",
+  "endedAt": "2027-01-04T09:48:08.000Z",
+  "invocations": [
+    {
+      "index": 1,
+      "kind": "initial",
+      "prompt": "Task prompt.",
+      "sessionId": "sess-dfed4a80",
+      "exitReason": "completed",
+      "capKind": null,
+      "exitCode": 0,
+      "signal": null,
+      "startedAt": "2027-01-04T09:00:05.000Z",
+      "endedAt": "2027-01-04T09:15:05.000Z",
+      "durationMs": 900000,
+      "costUsd": 1.1,
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 440,
+          "outputTokens": 1100,
+          "cacheReadInputTokens": 66000,
+          "cacheCreationInputTokens": 6600,
+          "webSearchRequests": 2,
+          "costUSD": 1.1
+        }
+      },
+      "mainModel": "claude-opus-5-5",
+      "modelsObserved": [
+        "claude-opus-5-5"
+      ],
+      "modelResponses": 30,
+      "toolCalls": {
+        "Bash": 30,
+        "Edit": 15,
+        "WebSearch": 2,
+        "WebFetch": 1
+      },
+      "webSearches": 2,
+      "webFetches": 1,
+      "fetchedUrls": [
+        "https://example.org/docs/1"
+      ],
+      "resultSubtype": "success",
+      "isError": false,
+      "resultText": "Done.",
+      "apiDurationMs": 720000,
+      "numTurns": 30,
+      "transcriptFile": "transcript-inv1.jsonl",
+      "stderrFile": "stderr-inv1.txt"
+    },
+    {
+      "index": 2,
+      "kind": "recovery",
+      "prompt": "The verification failed. Output follows.",
+      "sessionId": "sess-dfed4a80",
+      "exitReason": "completed",
+      "capKind": null,
+      "exitCode": 0,
+      "signal": null,
+      "startedAt": "2027-01-04T09:16:06.000Z",
+      "endedAt": "2027-01-04T09:31:06.000Z",
+      "durationMs": 900000,
+      "costUsd": 0.4,
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 160,
+          "outputTokens": 400,
+          "cacheReadInputTokens": 24000,
+          "cacheCreationInputTokens": 2400,
+          "webSearchRequests": 0,
+          "costUSD": 0.4
+        }
+      },
+      "mainModel": "claude-opus-5-5",
+      "modelsObserved": [
+        "claude-opus-5-5"
+      ],
+      "modelResponses": 30,
+      "toolCalls": {
+        "Bash": 30,
+        "Edit": 15
+      },
+      "webSearches": 0,
+      "webFetches": 0,
+      "fetchedUrls": [],
+      "resultSubtype": "success",
+      "isError": false,
+      "resultText": "Done.",
+      "apiDurationMs": 720000,
+      "numTurns": 30,
+      "transcriptFile": "transcript-inv2.jsonl",
+      "stderrFile": "stderr-inv2.txt"
+    },
+    {
+      "index": 3,
+      "kind": "recovery",
+      "prompt": "The verification failed. Output follows.",
+      "sessionId": "sess-dfed4a80",
+      "exitReason": "completed",
+      "capKind": null,
+      "exitCode": 0,
+      "signal": null,
+      "startedAt": "2027-01-04T09:32:07.000Z",
+      "endedAt": "2027-01-04T09:47:07.000Z",
+      "durationMs": 900000,
+      "costUsd": 0.3,
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 120,
+          "outputTokens": 300,
+          "cacheReadInputTokens": 18000,
+          "cacheCreationInputTokens": 1800,
+          "webSearchRequests": 0,
+          "costUSD": 0.3
+        }
+      },
+      "mainModel": "claude-opus-5-5",
+      "modelsObserved": [
+        "claude-opus-5-5"
+      ],
+      "modelResponses": 30,
+      "toolCalls": {
+        "Bash": 30,
+        "Edit": 15
+      },
+      "webSearches": 0,
+      "webFetches": 0,
+      "fetchedUrls": [],
+      "resultSubtype": "success",
+      "isError": false,
+      "resultText": "Done.",
+      "apiDurationMs": 720000,
+      "numTurns": 30,
+      "transcriptFile": "transcript-inv3.jsonl",
+      "stderrFile": "stderr-inv3.txt"
+    }
+  ],
+  "verifications": [
+    {
+      "afterInvocation": 1,
+      "startedAt": "2027-01-04T09:15:06.000Z",
+      "endedAt": "2027-01-04T09:16:06.000Z",
+      "passed": false,
+      "failedStep": "tests",
+      "failedPhase": "seed-values",
+      "steps": [
+        {
+          "name": "stop_processes",
+          "ok": true,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 5000
+        },
+        {
+          "name": "db_reset",
+          "ok": true,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 5000
+        },
+        {
+          "name": "db_setup",
+          "ok": true,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 5000
+        },
+        {
+          "name": "build",
+          "ok": true,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 5000
+        },
+        {
+          "name": "start_app",
+          "ok": true,
+          "exitCode": null,
+          "timedOut": false,
+          "durationMs": 5000
+        },
+        {
+          "name": "tests",
+          "ok": false,
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 5000,
+          "phase": "seed-values"
+        }
+      ],
+      "logFile": "verify-after-inv1.log",
+      "harnessFault": false,
+      "warmups": [
+        {
+          "path": "/api/projects",
+          "status": 200,
+          "durationMs": 4000,
+          "afterRestartBefore": null
+        }
+      ]
+    },
+    {
+      "afterInvocation": 2,
+      "startedAt": "2027-01-04T09:31:07.000Z",
+      "endedAt": "2027-01-04T09:32:07.000Z",
+      "passed": false,
+      "failedStep": "tests",
+      "failedPhase": "seed-values",
+      "steps": [
+        {
+          "name": "stop_processes",
+          "ok": true,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 5000
+        },
+        {
+          "name": "db_reset",
+          "ok": true,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 5000
+        },
+        {
+          "name": "db_setup",
+          "ok": true,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 5000
+        },
+        {
+          "name": "build",
+          "ok": true,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 5000
+        },
+        {
+          "name": "start_app",
+          "ok": true,
+          "exitCode": null,
+          "timedOut": false,
+          "durationMs": 5000
+        },
+        {
+          "name": "tests",
+          "ok": false,
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 5000,
+          "phase": "seed-values"
+        }
+      ],
+      "logFile": "verify-after-inv2.log",
+      "harnessFault": false,
+      "warmups": [
+        {
+          "path": "/api/projects",
+          "status": 200,
+          "durationMs": 4000,
+          "afterRestartBefore": null
+        }
+      ]
+    },
+    {
+      "afterInvocation": 3,
+      "startedAt": "2027-01-04T09:47:08.000Z",
+      "endedAt": "2027-01-04T09:48:08.000Z",
+      "passed": true,
+      "failedStep": null,
+      "failedPhase": null,
+      "steps": [
+        {
+          "name": "stop_processes",
+          "ok": true,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 5000
+        },
+        {
+          "name": "db_reset",
+          "ok": true,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 5000
+        },
+        {
+          "name": "db_setup",
+          "ok": true,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 5000
+        },
+        {
+          "name": "build",
+          "ok": true,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 5000
+        },
+        {
+          "name": "start_app",
+          "ok": true,
+          "exitCode": null,
+          "timedOut": false,
+          "durationMs": 5000
+        },
+        {
+          "name": "tests",
+          "ok": true,
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 5000,
+          "phase": "seed-values"
+        }
+      ],
+      "logFile": "verify-after-inv3.log",
+      "harnessFault": false,
+      "warmups": [
+        {
+          "path": "/api/projects",
+          "status": 200,
+          "durationMs": 4000,
+          "afterRestartBefore": null
+        }
+      ]
+    }
+  ],
+  "outcome": {
+    "unaided": "fail",
+    "recovered": "pass",
+    "cyclesUsed": 2,
+    "passed": true,
+    "costUsd": 1.8,
+    "costComplete": true,
+    "costToPass": 1.8,
+    "capReached": false,
+    "capKind": null,
+    "capInvocation": null,
+    "endReason": "passed_recovered",
+    "harnessError": false
+  },
+  "totals": {
+    "modelResponses": 90,
+    "toolCalls": {
+      "Bash": 90,
+      "Edit": 45,
+      "WebSearch": 2,
+      "WebFetch": 1
+    },
+    "webSearches": 2,
+    "webFetches": 1,
+    "fetchedUrls": [
+      "https://example.org/docs/1"
+    ],
+    "tokensByModel": {
+      "claude-opus-5-5": {
+        "inputTokens": 720,
+        "outputTokens": 1800,
+        "cacheReadInputTokens": 108000,
+        "cacheCreationInputTokens": 10800
+      }
+    },
+    "agentWallMs": 2700000,
+    "attemptWallMs": 2888000
+  },
+  "harnessError": null,
+  "installedVersions": {
+    "packageJson": true,
+    "lockfile": "package-lock.json",
+    "dependencies": {
+      "kysely": {
+        "declared": "^1.0.0",
+        "locked": "1.0.0"
+      }
+    },
+    "devDependencies": {}
+  }
+}

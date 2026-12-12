@@ -1,0 +1,3299 @@
+{
+  "generatedBy": "cli/scripts/analysis/report.ts",
+  "notAResult": false,
+  "runsRoot": "/private/tmp/claude-501/s/740835351545/scratchpad/e2e/runs/v2",
+  "schedule": {
+    "seed": 4242,
+    "problems": []
+  },
+  "completeness": {
+    "complete": true,
+    "missing": [],
+    "voidLatest": [],
+    "running": [],
+    "rerunWithoutVoid": [],
+    "unscheduled": []
+  },
+  "voidList": [
+    {
+      "attemptId": "drizzle-t1-r1005-20270202T204335Z-718fc5",
+      "tool": "drizzle",
+      "task": 1,
+      "rep": 1005,
+      "sentinel": true,
+      "latest": false,
+      "costUsd": 1.2173,
+      "reasons": [
+        {
+          "rule": "wrong_model",
+          "detail": "main model claude-sonnet-5-5, pinned claude-opus-5-5"
+        }
+      ]
+    },
+    {
+      "attemptId": "prisma-t1-r1-20270201T192714Z-725c1d",
+      "tool": "prisma",
+      "task": 1,
+      "rep": 1,
+      "sentinel": false,
+      "latest": false,
+      "costUsd": 1.4385999999999999,
+      "reasons": [
+        {
+          "rule": "silence",
+          "detail": "invocation 1: 429 s with no transcript line while open"
+        }
+      ]
+    },
+    {
+      "attemptId": "prisma-t1-r4-20270203T150657Z-7bba72",
+      "tool": "prisma",
+      "task": 1,
+      "rep": 4,
+      "sentinel": false,
+      "latest": false,
+      "costUsd": 1.2304,
+      "reasons": [
+        {
+          "rule": "isolation",
+          "detail": "agent configuration changed outside the allowlist"
+        }
+      ]
+    },
+    {
+      "attemptId": "prisma-t1-r5-20270203T165652Z-7c2749",
+      "tool": "prisma",
+      "task": 1,
+      "rep": 5,
+      "sentinel": false,
+      "latest": false,
+      "costUsd": 0.3702,
+      "reasons": [
+        {
+          "rule": "harness_failure",
+          "detail": "outcome.harnessError is true"
+        }
+      ]
+    },
+    {
+      "attemptId": "prisma-t3-r5-20270203T173537Z-7c4383",
+      "tool": "prisma",
+      "task": 3,
+      "rep": 5,
+      "sentinel": false,
+      "latest": false,
+      "costUsd": 0.9494,
+      "reasons": [
+        {
+          "rule": "service_error",
+          "detail": "invocation 1: result is an error matching /overloaded/i"
+        }
+      ]
+    },
+    {
+      "attemptId": "typeorm-t2-r1-20270201T181214Z-721954",
+      "tool": "typeorm",
+      "task": 2,
+      "rep": 1,
+      "sentinel": false,
+      "latest": false,
+      "costUsd": 1.6216,
+      "reasons": [
+        {
+          "rule": "service_error",
+          "detail": "invocation 1: result is an error matching /overloaded/i"
+        }
+      ]
+    }
+  ],
+  "voidTable": [
+    {
+      "tool": "prisma",
+      "attempts": 29,
+      "voids": 4,
+      "byRule": {
+        "silence": 1,
+        "isolation": 1,
+        "harness_failure": 1,
+        "service_error": 1
+      }
+    },
+    {
+      "tool": "drizzle",
+      "attempts": 25,
+      "voids": 0,
+      "byRule": {}
+    },
+    {
+      "tool": "kysely",
+      "attempts": 25,
+      "voids": 0,
+      "byRule": {}
+    },
+    {
+      "tool": "typeorm",
+      "attempts": 26,
+      "voids": 1,
+      "byRule": {
+        "service_error": 1
+      }
+    }
+  ],
+  "sentinels": {
+    "median": 0.9863500000000001,
+    "low": 0.49317500000000003,
+    "high": 1.9727000000000001,
+    "sentinels": [
+      {
+        "k": 1,
+        "rep": 1001,
+        "attemptId": "drizzle-t1-r1001-20270201T140000Z-770dbf",
+        "firstStartedAt": "2027-02-01T14:00:00.000Z",
+        "startedAt": "2027-02-01T14:00:00.000Z",
+        "cost": 0.9183,
+        "void": false
+      },
+      {
+        "k": 2,
+        "rep": 1002,
+        "attemptId": "drizzle-t1-r1002-20270201T231734Z-757158",
+        "firstStartedAt": "2027-02-01T23:17:34.700Z",
+        "startedAt": "2027-02-01T23:17:34.700Z",
+        "cost": 1.3447,
+        "void": false
+      },
+      {
+        "k": 3,
+        "rep": 1003,
+        "attemptId": "drizzle-t1-r1003-20270202T053407Z-72cbf0",
+        "firstStartedAt": "2027-02-02T05:34:07.520Z",
+        "startedAt": "2027-02-02T05:34:07.520Z",
+        "cost": 1.4587999999999997,
+        "void": false
+      },
+      {
+        "k": 4,
+        "rep": 1004,
+        "attemptId": "drizzle-t1-r1004-20270202T140813Z-701b96",
+        "firstStartedAt": "2027-02-02T14:08:13.500Z",
+        "startedAt": "2027-02-02T14:08:13.500Z",
+        "cost": 3.1242,
+        "void": false
+      },
+      {
+        "k": 5,
+        "rep": 1005,
+        "attemptId": "drizzle-t1-r1005-20270202T210053Z-719fac",
+        "firstStartedAt": "2027-02-02T20:43:35.020Z",
+        "startedAt": "2027-02-02T21:00:53.400Z",
+        "cost": 1.0354,
+        "void": false
+      },
+      {
+        "k": 6,
+        "rep": 1006,
+        "attemptId": "drizzle-t1-r1006-20270203T072937Z-7c5eed",
+        "firstStartedAt": "2027-02-03T07:29:37.140Z",
+        "startedAt": "2027-02-03T07:29:37.140Z",
+        "cost": 0.7715,
+        "void": false
+      },
+      {
+        "k": 7,
+        "rep": 1007,
+        "attemptId": "drizzle-t1-r1007-20270203T134026Z-7d25f6",
+        "firstStartedAt": "2027-02-03T13:40:26.040Z",
+        "startedAt": "2027-02-03T13:40:26.040Z",
+        "cost": 0.8918,
+        "void": false
+      },
+      {
+        "k": 8,
+        "rep": 1008,
+        "attemptId": "drizzle-t1-r1008-20270203T222108Z-7b0345",
+        "firstStartedAt": "2027-02-03T22:21:08.360Z",
+        "startedAt": "2027-02-03T22:21:08.360Z",
+        "cost": 1.0927,
+        "void": false
+      },
+      {
+        "k": 9,
+        "rep": 1009,
+        "attemptId": "drizzle-t1-r1009-20270204T043711Z-78eda1",
+        "firstStartedAt": "2027-02-04T04:37:11.980Z",
+        "startedAt": "2027-02-04T04:37:11.980Z",
+        "cost": 0.9373,
+        "void": false
+      },
+      {
+        "k": 10,
+        "rep": 1010,
+        "attemptId": "drizzle-t1-r1010-20270204T065309Z-795054",
+        "firstStartedAt": "2027-02-04T06:53:09.740Z",
+        "startedAt": "2027-02-04T06:53:09.740Z",
+        "cost": 0.6621,
+        "void": false
+      }
+    ],
+    "sessions": [
+      {
+        "session": 1,
+        "open": {
+          "k": 1,
+          "rep": 1001,
+          "attemptId": "drizzle-t1-r1001-20270201T140000Z-770dbf",
+          "firstStartedAt": "2027-02-01T14:00:00.000Z",
+          "startedAt": "2027-02-01T14:00:00.000Z",
+          "cost": 0.9183,
+          "void": false
+        },
+        "close": {
+          "k": 2,
+          "rep": 1002,
+          "attemptId": "drizzle-t1-r1002-20270201T231734Z-757158",
+          "firstStartedAt": "2027-02-01T23:17:34.700Z",
+          "startedAt": "2027-02-01T23:17:34.700Z",
+          "cost": 1.3447,
+          "void": false
+        },
+        "start": "2027-02-01T14:00:00.000Z",
+        "end": "2027-02-01T23:17:34.700Z",
+        "flagged": false,
+        "reasons": [],
+        "slots": [
+          "drizzle/task1/rep1",
+          "drizzle/task2/rep1",
+          "drizzle/task3/rep1",
+          "drizzle/task4/rep1",
+          "drizzle/task5/rep1",
+          "kysely/task1/rep1",
+          "kysely/task2/rep1",
+          "kysely/task3/rep1",
+          "kysely/task4/rep1",
+          "kysely/task5/rep1",
+          "prisma/task1/rep1",
+          "prisma/task2/rep1",
+          "prisma/task3/rep1",
+          "prisma/task4/rep1",
+          "prisma/task4/rep2",
+          "prisma/task5/rep1",
+          "typeorm/task1/rep1",
+          "typeorm/task2/rep1",
+          "typeorm/task2/rep2",
+          "typeorm/task3/rep1",
+          "typeorm/task4/rep1",
+          "typeorm/task4/rep2",
+          "typeorm/task5/rep1"
+        ]
+      },
+      {
+        "session": 2,
+        "open": {
+          "k": 3,
+          "rep": 1003,
+          "attemptId": "drizzle-t1-r1003-20270202T053407Z-72cbf0",
+          "firstStartedAt": "2027-02-02T05:34:07.520Z",
+          "startedAt": "2027-02-02T05:34:07.520Z",
+          "cost": 1.4587999999999997,
+          "void": false
+        },
+        "close": {
+          "k": 4,
+          "rep": 1004,
+          "attemptId": "drizzle-t1-r1004-20270202T140813Z-701b96",
+          "firstStartedAt": "2027-02-02T14:08:13.500Z",
+          "startedAt": "2027-02-02T14:08:13.500Z",
+          "cost": 3.1242,
+          "void": false
+        },
+        "start": "2027-02-02T05:34:07.520Z",
+        "end": "2027-02-02T14:08:13.500Z",
+        "flagged": true,
+        "reasons": [
+          "closing sentinel 4 cost 3.1242 is above twice the median (1.9727)"
+        ],
+        "slots": [
+          "drizzle/task1/rep2",
+          "drizzle/task2/rep2",
+          "drizzle/task3/rep2",
+          "drizzle/task3/rep3",
+          "drizzle/task4/rep2",
+          "drizzle/task5/rep2",
+          "kysely/task1/rep2",
+          "kysely/task2/rep2",
+          "kysely/task2/rep3",
+          "kysely/task3/rep2",
+          "kysely/task4/rep2",
+          "kysely/task4/rep3",
+          "kysely/task5/rep2",
+          "prisma/task1/rep2",
+          "prisma/task1/rep3",
+          "prisma/task2/rep2",
+          "prisma/task2/rep3",
+          "prisma/task3/rep2",
+          "prisma/task4/rep3",
+          "prisma/task5/rep2",
+          "typeorm/task1/rep2",
+          "typeorm/task3/rep2",
+          "typeorm/task4/rep3",
+          "typeorm/task5/rep2",
+          "typeorm/task5/rep3"
+        ]
+      },
+      {
+        "session": 3,
+        "open": {
+          "k": 5,
+          "rep": 1005,
+          "attemptId": "drizzle-t1-r1005-20270202T210053Z-719fac",
+          "firstStartedAt": "2027-02-02T20:43:35.020Z",
+          "startedAt": "2027-02-02T21:00:53.400Z",
+          "cost": 1.0354,
+          "void": false
+        },
+        "close": {
+          "k": 6,
+          "rep": 1006,
+          "attemptId": "drizzle-t1-r1006-20270203T072937Z-7c5eed",
+          "firstStartedAt": "2027-02-03T07:29:37.140Z",
+          "startedAt": "2027-02-03T07:29:37.140Z",
+          "cost": 0.7715,
+          "void": false
+        },
+        "start": "2027-02-02T20:43:35.020Z",
+        "end": "2027-02-03T07:29:37.140Z",
+        "flagged": false,
+        "reasons": [],
+        "slots": [
+          "drizzle/task1/rep3",
+          "drizzle/task1/rep4",
+          "drizzle/task2/rep3",
+          "drizzle/task2/rep4",
+          "drizzle/task3/rep4",
+          "drizzle/task4/rep3",
+          "drizzle/task5/rep3",
+          "drizzle/task5/rep4",
+          "kysely/task1/rep3",
+          "kysely/task1/rep4",
+          "kysely/task3/rep3",
+          "kysely/task3/rep4",
+          "kysely/task5/rep3",
+          "prisma/task3/rep3",
+          "prisma/task3/rep4",
+          "prisma/task4/rep4",
+          "prisma/task5/rep3",
+          "typeorm/task1/rep3",
+          "typeorm/task1/rep4",
+          "typeorm/task2/rep3",
+          "typeorm/task2/rep4",
+          "typeorm/task3/rep3",
+          "typeorm/task3/rep4",
+          "typeorm/task4/rep4",
+          "typeorm/task5/rep4"
+        ]
+      },
+      {
+        "session": 4,
+        "open": {
+          "k": 7,
+          "rep": 1007,
+          "attemptId": "drizzle-t1-r1007-20270203T134026Z-7d25f6",
+          "firstStartedAt": "2027-02-03T13:40:26.040Z",
+          "startedAt": "2027-02-03T13:40:26.040Z",
+          "cost": 0.8918,
+          "void": false
+        },
+        "close": {
+          "k": 8,
+          "rep": 1008,
+          "attemptId": "drizzle-t1-r1008-20270203T222108Z-7b0345",
+          "firstStartedAt": "2027-02-03T22:21:08.360Z",
+          "startedAt": "2027-02-03T22:21:08.360Z",
+          "cost": 1.0927,
+          "void": false
+        },
+        "start": "2027-02-03T13:40:26.040Z",
+        "end": "2027-02-03T22:21:08.360Z",
+        "flagged": false,
+        "reasons": [],
+        "slots": [
+          "drizzle/task1/rep5",
+          "drizzle/task2/rep5",
+          "drizzle/task4/rep4",
+          "drizzle/task4/rep5",
+          "drizzle/task5/rep5",
+          "kysely/task1/rep5",
+          "kysely/task2/rep4",
+          "kysely/task2/rep5",
+          "kysely/task4/rep4",
+          "kysely/task5/rep4",
+          "kysely/task5/rep5",
+          "prisma/task1/rep4",
+          "prisma/task1/rep5",
+          "prisma/task2/rep4",
+          "prisma/task2/rep5",
+          "prisma/task3/rep5",
+          "prisma/task4/rep5",
+          "prisma/task5/rep4",
+          "prisma/task5/rep5",
+          "typeorm/task1/rep5",
+          "typeorm/task4/rep5",
+          "typeorm/task5/rep5"
+        ]
+      },
+      {
+        "session": 5,
+        "open": {
+          "k": 9,
+          "rep": 1009,
+          "attemptId": "drizzle-t1-r1009-20270204T043711Z-78eda1",
+          "firstStartedAt": "2027-02-04T04:37:11.980Z",
+          "startedAt": "2027-02-04T04:37:11.980Z",
+          "cost": 0.9373,
+          "void": false
+        },
+        "close": {
+          "k": 10,
+          "rep": 1010,
+          "attemptId": "drizzle-t1-r1010-20270204T065309Z-795054",
+          "firstStartedAt": "2027-02-04T06:53:09.740Z",
+          "startedAt": "2027-02-04T06:53:09.740Z",
+          "cost": 0.6621,
+          "void": false
+        },
+        "start": "2027-02-04T04:37:11.980Z",
+        "end": "2027-02-04T06:53:09.740Z",
+        "flagged": false,
+        "reasons": [],
+        "slots": [
+          "drizzle/task3/rep5",
+          "kysely/task3/rep5",
+          "kysely/task4/rep5",
+          "typeorm/task2/rep5",
+          "typeorm/task3/rep5"
+        ]
+      }
+    ],
+    "flagged": [
+      2
+    ],
+    "outsideSessions": []
+  },
+  "slots": [
+    {
+      "slot": 1,
+      "block": 1,
+      "tool": "kysely",
+      "task": 1,
+      "rep": 1,
+      "attemptId": "kysely-t1-r1-20270201T141534Z-7141c1",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 0.7639,
+      "session": 1
+    },
+    {
+      "slot": 2,
+      "block": 1,
+      "tool": "drizzle",
+      "task": 1,
+      "rep": 1,
+      "attemptId": "drizzle-t1-r1-20270201T142619Z-714b9c",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 0.6581,
+      "session": 1
+    },
+    {
+      "slot": 3,
+      "block": 1,
+      "tool": "typeorm",
+      "task": 1,
+      "rep": 1,
+      "attemptId": "typeorm-t1-r1-20270201T143803Z-71555d",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.1267,
+      "session": 1
+    },
+    {
+      "slot": 4,
+      "block": 1,
+      "tool": "typeorm",
+      "task": 3,
+      "rep": 1,
+      "attemptId": "typeorm-t3-r1-20270201T145225Z-7163c7",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.3948,
+      "session": 1
+    },
+    {
+      "slot": 5,
+      "block": 1,
+      "tool": "kysely",
+      "task": 2,
+      "rep": 1,
+      "attemptId": "kysely-t2-r1-20270201T151928Z-717b61",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.0928,
+      "session": 1
+    },
+    {
+      "slot": 6,
+      "block": 1,
+      "tool": "typeorm",
+      "task": 5,
+      "rep": 1,
+      "attemptId": "typeorm-t5-r1-20270201T153330Z-71869e",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.4947,
+      "session": 1
+    },
+    {
+      "slot": 7,
+      "block": 1,
+      "tool": "kysely",
+      "task": 4,
+      "rep": 1,
+      "attemptId": "kysely-t4-r1-20270201T160132Z-71a0a8",
+      "valid": true,
+      "voids": 0,
+      "costToPass": "Infinity",
+      "session": 1
+    },
+    {
+      "slot": 8,
+      "block": 1,
+      "tool": "typeorm",
+      "task": 4,
+      "rep": 1,
+      "attemptId": "typeorm-t4-r1-20270201T163244Z-71bc3a",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 3.1285000000000003,
+      "session": 1
+    },
+    {
+      "slot": 9,
+      "block": 1,
+      "tool": "prisma",
+      "task": 4,
+      "rep": 1,
+      "attemptId": "prisma-t4-r1-20270201T170909Z-71decd",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.2889,
+      "session": 1
+    },
+    {
+      "slot": 10,
+      "block": 1,
+      "tool": "prisma",
+      "task": 2,
+      "rep": 1,
+      "attemptId": "prisma-t2-r1-20270201T172710Z-71ee0b",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.0197,
+      "session": 1
+    },
+    {
+      "slot": 11,
+      "block": 1,
+      "tool": "drizzle",
+      "task": 2,
+      "rep": 1,
+      "attemptId": "drizzle-t2-r1-20270201T175129Z-720456",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.6629999999999998,
+      "session": 1
+    },
+    {
+      "slot": 12,
+      "block": 1,
+      "tool": "typeorm",
+      "task": 2,
+      "rep": 1,
+      "attemptId": "typeorm-t2-r1-20270201T183033Z-722811",
+      "valid": true,
+      "voids": 1,
+      "costToPass": 2.0445,
+      "session": 1
+    },
+    {
+      "slot": 13,
+      "block": 1,
+      "tool": "kysely",
+      "task": 5,
+      "rep": 1,
+      "attemptId": "kysely-t5-r1-20270201T185607Z-724023",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.3974,
+      "session": 1
+    },
+    {
+      "slot": 14,
+      "block": 1,
+      "tool": "drizzle",
+      "task": 4,
+      "rep": 1,
+      "attemptId": "drizzle-t4-r1-20270201T191312Z-725120",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.093,
+      "session": 1
+    },
+    {
+      "slot": 15,
+      "block": 1,
+      "tool": "prisma",
+      "task": 1,
+      "rep": 1,
+      "attemptId": "prisma-t1-r1-20270201T194645Z-726efe",
+      "valid": true,
+      "voids": 1,
+      "costToPass": 1.0243,
+      "session": 1
+    },
+    {
+      "slot": 16,
+      "block": 1,
+      "tool": "drizzle",
+      "task": 3,
+      "rep": 1,
+      "attemptId": "drizzle-t3-r1-20270201T200106Z-727d5a",
+      "valid": true,
+      "voids": 0,
+      "costToPass": "Infinity",
+      "session": 1
+    },
+    {
+      "slot": 17,
+      "block": 1,
+      "tool": "kysely",
+      "task": 3,
+      "rep": 1,
+      "attemptId": "kysely-t3-r1-20270201T202816Z-7294b9",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.5267,
+      "session": 1
+    },
+    {
+      "slot": 18,
+      "block": 1,
+      "tool": "drizzle",
+      "task": 5,
+      "rep": 1,
+      "attemptId": "drizzle-t5-r1-20270201T205739Z-72b160",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.353,
+      "session": 1
+    },
+    {
+      "slot": 19,
+      "block": 1,
+      "tool": "prisma",
+      "task": 3,
+      "rep": 1,
+      "attemptId": "prisma-t3-r1-20270201T212417Z-72c901",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.2006999999999999,
+      "session": 1
+    },
+    {
+      "slot": 20,
+      "block": 1,
+      "tool": "prisma",
+      "task": 5,
+      "rep": 1,
+      "attemptId": "prisma-t5-r1-20270201T214125Z-72d976",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.3228,
+      "session": 1
+    },
+    {
+      "slot": 21,
+      "block": 2,
+      "tool": "prisma",
+      "task": 4,
+      "rep": 2,
+      "attemptId": "prisma-t4-r2-20270201T215947Z-72ea0c",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.44,
+      "session": 1
+    },
+    {
+      "slot": 22,
+      "block": 2,
+      "tool": "typeorm",
+      "task": 2,
+      "rep": 2,
+      "attemptId": "typeorm-t2-r2-20270201T221717Z-72fa45",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.8859,
+      "session": 1
+    },
+    {
+      "slot": 23,
+      "block": 2,
+      "tool": "typeorm",
+      "task": 4,
+      "rep": 2,
+      "attemptId": "typeorm-t4-r2-20270201T224914Z-7315c4",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.3198,
+      "session": 1
+    },
+    {
+      "slot": 24,
+      "block": 2,
+      "tool": "typeorm",
+      "task": 3,
+      "rep": 2,
+      "attemptId": "typeorm-t3-r2-20270202T055451Z-749f59",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.0887,
+      "session": 2
+    },
+    {
+      "slot": 25,
+      "block": 2,
+      "tool": "kysely",
+      "task": 4,
+      "rep": 2,
+      "attemptId": "kysely-t4-r2-20270202T061851Z-74b164",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.6026,
+      "session": 2
+    },
+    {
+      "slot": 26,
+      "block": 2,
+      "tool": "drizzle",
+      "task": 5,
+      "rep": 2,
+      "attemptId": "drizzle-t5-r2-20270202T063758Z-74c007",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 0.9304,
+      "session": 2
+    },
+    {
+      "slot": 27,
+      "block": 2,
+      "tool": "kysely",
+      "task": 3,
+      "rep": 2,
+      "attemptId": "kysely-t3-r2-20270202T065022Z-74cc64",
+      "valid": true,
+      "voids": 0,
+      "costToPass": "Infinity",
+      "session": 2
+    },
+    {
+      "slot": 28,
+      "block": 2,
+      "tool": "prisma",
+      "task": 2,
+      "rep": 2,
+      "attemptId": "prisma-t2-r2-20270202T071445Z-74e652",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1,
+      "session": 2
+    },
+    {
+      "slot": 29,
+      "block": 2,
+      "tool": "prisma",
+      "task": 1,
+      "rep": 2,
+      "attemptId": "prisma-t1-r2-20270202T072852Z-74f165",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 0.9533,
+      "session": 2
+    },
+    {
+      "slot": 30,
+      "block": 2,
+      "tool": "drizzle",
+      "task": 1,
+      "rep": 2,
+      "attemptId": "drizzle-t1-r2-20270202T074231Z-74fde4",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.6906,
+      "session": 2
+    },
+    {
+      "slot": 31,
+      "block": 2,
+      "tool": "prisma",
+      "task": 3,
+      "rep": 2,
+      "attemptId": "prisma-t3-r2-20270202T080434Z-751198",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.7487,
+      "session": 2
+    },
+    {
+      "slot": 32,
+      "block": 2,
+      "tool": "drizzle",
+      "task": 3,
+      "rep": 2,
+      "attemptId": "drizzle-t3-r2-20270202T082610Z-7525d3",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 0.7928000000000001,
+      "session": 2
+    },
+    {
+      "slot": 33,
+      "block": 2,
+      "tool": "prisma",
+      "task": 5,
+      "rep": 2,
+      "attemptId": "prisma-t5-r2-20270202T083812Z-75326c",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 3.1111999999999997,
+      "session": 2
+    },
+    {
+      "slot": 34,
+      "block": 2,
+      "tool": "drizzle",
+      "task": 4,
+      "rep": 2,
+      "attemptId": "drizzle-t4-r2-20270202T091427Z-7551ba",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.454,
+      "session": 2
+    },
+    {
+      "slot": 35,
+      "block": 2,
+      "tool": "kysely",
+      "task": 1,
+      "rep": 2,
+      "attemptId": "kysely-t1-r2-20270202T093408Z-7567da",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 0.8512,
+      "session": 2
+    },
+    {
+      "slot": 36,
+      "block": 2,
+      "tool": "typeorm",
+      "task": 5,
+      "rep": 2,
+      "attemptId": "typeorm-t5-r2-20270202T094645Z-75732e",
+      "valid": true,
+      "voids": 0,
+      "costToPass": "Infinity",
+      "session": 2
+    },
+    {
+      "slot": 37,
+      "block": 2,
+      "tool": "drizzle",
+      "task": 2,
+      "rep": 2,
+      "attemptId": "drizzle-t2-r2-20270202T101525Z-7589cc",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 0.9297,
+      "session": 2
+    },
+    {
+      "slot": 38,
+      "block": 2,
+      "tool": "kysely",
+      "task": 5,
+      "rep": 2,
+      "attemptId": "kysely-t5-r2-20270202T102749Z-7595b4",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.1526,
+      "session": 2
+    },
+    {
+      "slot": 39,
+      "block": 2,
+      "tool": "kysely",
+      "task": 2,
+      "rep": 2,
+      "attemptId": "kysely-t2-r2-20270202T105428Z-75ad8a",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 0.7432,
+      "session": 2
+    },
+    {
+      "slot": 40,
+      "block": 2,
+      "tool": "typeorm",
+      "task": 1,
+      "rep": 2,
+      "attemptId": "typeorm-t1-r2-20270202T110500Z-75bb05",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.0487,
+      "session": 2
+    },
+    {
+      "slot": 41,
+      "block": 3,
+      "tool": "prisma",
+      "task": 4,
+      "rep": 3,
+      "attemptId": "prisma-t4-r3-20270202T112936Z-75ca1f",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.8816,
+      "session": 2
+    },
+    {
+      "slot": 42,
+      "block": 3,
+      "tool": "kysely",
+      "task": 2,
+      "rep": 3,
+      "attemptId": "kysely-t2-r3-20270202T115232Z-75e758",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 0.8758999999999999,
+      "session": 2
+    },
+    {
+      "slot": 43,
+      "block": 3,
+      "tool": "drizzle",
+      "task": 3,
+      "rep": 3,
+      "attemptId": "drizzle-t3-r3-20270202T120626Z-75f4f1",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.9017,
+      "session": 2
+    },
+    {
+      "slot": 44,
+      "block": 3,
+      "tool": "prisma",
+      "task": 2,
+      "rep": 3,
+      "attemptId": "prisma-t2-r3-20270202T122934Z-760162",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 0.9600000000000001,
+      "session": 2
+    },
+    {
+      "slot": 45,
+      "block": 3,
+      "tool": "typeorm",
+      "task": 4,
+      "rep": 3,
+      "attemptId": "typeorm-t4-r3-20270202T124418Z-7617a1",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.3216,
+      "session": 2
+    },
+    {
+      "slot": 46,
+      "block": 3,
+      "tool": "prisma",
+      "task": 1,
+      "rep": 3,
+      "attemptId": "prisma-t1-r3-20270202T131138Z-7628cd",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.0542,
+      "session": 2
+    },
+    {
+      "slot": 47,
+      "block": 3,
+      "tool": "kysely",
+      "task": 4,
+      "rep": 3,
+      "attemptId": "kysely-t4-r3-20270202T132516Z-763c25",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.2327,
+      "session": 2
+    },
+    {
+      "slot": 48,
+      "block": 3,
+      "tool": "typeorm",
+      "task": 5,
+      "rep": 3,
+      "attemptId": "typeorm-t5-r3-20270202T134143Z-7643f2",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.3402,
+      "session": 2
+    },
+    {
+      "slot": 49,
+      "block": 3,
+      "tool": "drizzle",
+      "task": 1,
+      "rep": 3,
+      "attemptId": "drizzle-t1-r3-20270202T211622Z-77e337",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 0.8297,
+      "session": 3
+    },
+    {
+      "slot": 50,
+      "block": 3,
+      "tool": "typeorm",
+      "task": 1,
+      "rep": 3,
+      "attemptId": "typeorm-t1-r3-20270202T212746Z-77f687",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.5757,
+      "session": 3
+    },
+    {
+      "slot": 51,
+      "block": 3,
+      "tool": "prisma",
+      "task": 3,
+      "rep": 3,
+      "attemptId": "prisma-t3-r3-20270202T214637Z-780702",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.4091,
+      "session": 3
+    },
+    {
+      "slot": 52,
+      "block": 3,
+      "tool": "typeorm",
+      "task": 2,
+      "rep": 3,
+      "attemptId": "typeorm-t2-r3-20270202T220450Z-7810b7",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.622,
+      "session": 3
+    },
+    {
+      "slot": 53,
+      "block": 3,
+      "tool": "kysely",
+      "task": 3,
+      "rep": 3,
+      "attemptId": "kysely-t3-r3-20270202T223510Z-783490",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.3061,
+      "session": 3
+    },
+    {
+      "slot": 54,
+      "block": 3,
+      "tool": "prisma",
+      "task": 5,
+      "rep": 3,
+      "attemptId": "prisma-t5-r3-20270202T225221Z-783b90",
+      "valid": true,
+      "voids": 0,
+      "costToPass": "Infinity",
+      "session": 3
+    },
+    {
+      "slot": 55,
+      "block": 3,
+      "tool": "drizzle",
+      "task": 5,
+      "rep": 3,
+      "attemptId": "drizzle-t5-r3-20270202T232447Z-785923",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.1964,
+      "session": 3
+    },
+    {
+      "slot": 56,
+      "block": 3,
+      "tool": "kysely",
+      "task": 1,
+      "rep": 3,
+      "attemptId": "kysely-t1-r3-20270202T235051Z-787187",
+      "valid": true,
+      "voids": 0,
+      "costToPass": "Infinity",
+      "session": 3
+    },
+    {
+      "slot": 57,
+      "block": 3,
+      "tool": "typeorm",
+      "task": 3,
+      "rep": 3,
+      "attemptId": "typeorm-t3-r3-20270203T000722Z-7880f8",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 3.4187,
+      "session": 3
+    },
+    {
+      "slot": 58,
+      "block": 3,
+      "tool": "drizzle",
+      "task": 2,
+      "rep": 3,
+      "attemptId": "drizzle-t2-r3-20270203T004641Z-78ac99",
+      "valid": true,
+      "voids": 0,
+      "costToPass": "Infinity",
+      "session": 3
+    },
+    {
+      "slot": 59,
+      "block": 3,
+      "tool": "drizzle",
+      "task": 4,
+      "rep": 3,
+      "attemptId": "drizzle-t4-r3-20270203T011048Z-78ba33",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.9219,
+      "session": 3
+    },
+    {
+      "slot": 60,
+      "block": 3,
+      "tool": "kysely",
+      "task": 5,
+      "rep": 3,
+      "attemptId": "kysely-t5-r3-20270203T013509Z-78d09e",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.6370999999999998,
+      "session": 3
+    },
+    {
+      "slot": 61,
+      "block": 4,
+      "tool": "prisma",
+      "task": 4,
+      "rep": 4,
+      "attemptId": "prisma-t4-r4-20270203T015538Z-78e18e",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.0779,
+      "session": 3
+    },
+    {
+      "slot": 62,
+      "block": 4,
+      "tool": "drizzle",
+      "task": 2,
+      "rep": 4,
+      "attemptId": "drizzle-t2-r4-20270203T020931Z-78f21c",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.2567,
+      "session": 3
+    },
+    {
+      "slot": 63,
+      "block": 4,
+      "tool": "typeorm",
+      "task": 1,
+      "rep": 4,
+      "attemptId": "typeorm-t1-r4-20270203T022612Z-7905f6",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.7902,
+      "session": 3
+    },
+    {
+      "slot": 64,
+      "block": 4,
+      "tool": "typeorm",
+      "task": 2,
+      "rep": 4,
+      "attemptId": "typeorm-t2-r4-20270203T024914Z-791efa",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.7561999999999998,
+      "session": 3
+    },
+    {
+      "slot": 65,
+      "block": 4,
+      "tool": "typeorm",
+      "task": 4,
+      "rep": 4,
+      "attemptId": "typeorm-t4-r4-20270203T032055Z-7933bc",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 3.4784,
+      "session": 3
+    },
+    {
+      "slot": 66,
+      "block": 4,
+      "tool": "drizzle",
+      "task": 5,
+      "rep": 4,
+      "attemptId": "drizzle-t5-r4-20270203T035848Z-795eac",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.0236,
+      "session": 3
+    },
+    {
+      "slot": 67,
+      "block": 4,
+      "tool": "typeorm",
+      "task": 5,
+      "rep": 4,
+      "attemptId": "typeorm-t5-r4-20270203T042309Z-796860",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 4.5053,
+      "session": 3
+    },
+    {
+      "slot": 68,
+      "block": 4,
+      "tool": "kysely",
+      "task": 3,
+      "rep": 4,
+      "attemptId": "kysely-t3-r4-20270203T051320Z-799aa8",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.6576,
+      "session": 3
+    },
+    {
+      "slot": 69,
+      "block": 4,
+      "tool": "kysely",
+      "task": 1,
+      "rep": 4,
+      "attemptId": "kysely-t1-r4-20270203T054402Z-79bed0",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.2684,
+      "session": 3
+    },
+    {
+      "slot": 70,
+      "block": 4,
+      "tool": "typeorm",
+      "task": 3,
+      "rep": 4,
+      "attemptId": "typeorm-t3-r4-20270203T060050Z-79ce34",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.5065999999999997,
+      "session": 3
+    },
+    {
+      "slot": 71,
+      "block": 4,
+      "tool": "drizzle",
+      "task": 3,
+      "rep": 4,
+      "attemptId": "drizzle-t3-r4-20270203T063102Z-79e58a",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.3708,
+      "session": 3
+    },
+    {
+      "slot": 72,
+      "block": 4,
+      "tool": "prisma",
+      "task": 3,
+      "rep": 4,
+      "attemptId": "prisma-t3-r4-20270203T065851Z-79fb13",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.7723999999999998,
+      "session": 3
+    },
+    {
+      "slot": 73,
+      "block": 4,
+      "tool": "drizzle",
+      "task": 1,
+      "rep": 4,
+      "attemptId": "drizzle-t1-r4-20270203T072042Z-7a1750",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 0.5813,
+      "session": 3
+    },
+    {
+      "slot": 74,
+      "block": 4,
+      "tool": "drizzle",
+      "task": 4,
+      "rep": 4,
+      "attemptId": "drizzle-t4-r4-20270203T135429Z-7b7fb1",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.879,
+      "session": 4
+    },
+    {
+      "slot": 75,
+      "block": 4,
+      "tool": "kysely",
+      "task": 4,
+      "rep": 4,
+      "attemptId": "kysely-t4-r4-20270203T142723Z-7b91d0",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.1186,
+      "session": 4
+    },
+    {
+      "slot": 76,
+      "block": 4,
+      "tool": "kysely",
+      "task": 5,
+      "rep": 4,
+      "attemptId": "kysely-t5-r4-20270203T144140Z-7ba21d",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.1164,
+      "session": 4
+    },
+    {
+      "slot": 77,
+      "block": 4,
+      "tool": "prisma",
+      "task": 1,
+      "rep": 4,
+      "attemptId": "prisma-t1-r4-20270203T152322Z-7bcd6b",
+      "valid": true,
+      "voids": 1,
+      "costToPass": 1.3333,
+      "session": 4
+    },
+    {
+      "slot": 78,
+      "block": 4,
+      "tool": "prisma",
+      "task": 2,
+      "rep": 4,
+      "attemptId": "prisma-t2-r4-20270203T154049Z-7bdd53",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 0.6281,
+      "session": 4
+    },
+    {
+      "slot": 79,
+      "block": 4,
+      "tool": "kysely",
+      "task": 2,
+      "rep": 4,
+      "attemptId": "kysely-t2-r4-20270203T155012Z-7be5f8",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.1682,
+      "session": 4
+    },
+    {
+      "slot": 80,
+      "block": 4,
+      "tool": "prisma",
+      "task": 5,
+      "rep": 4,
+      "attemptId": "prisma-t5-r4-20270203T160459Z-7bf7d4",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.5056000000000003,
+      "session": 4
+    },
+    {
+      "slot": 81,
+      "block": 5,
+      "tool": "drizzle",
+      "task": 5,
+      "rep": 5,
+      "attemptId": "drizzle-t5-r5-20270203T163409Z-7c0cb8",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.758,
+      "session": 4
+    },
+    {
+      "slot": 82,
+      "block": 5,
+      "tool": "prisma",
+      "task": 1,
+      "rep": 5,
+      "attemptId": "prisma-t1-r5-20270203T170250Z-7c21c2",
+      "valid": true,
+      "voids": 1,
+      "costToPass": "Infinity",
+      "session": 4
+    },
+    {
+      "slot": 83,
+      "block": 5,
+      "tool": "prisma",
+      "task": 4,
+      "rep": 5,
+      "attemptId": "prisma-t4-r5-20270203T172057Z-7c3130",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 0.9526,
+      "session": 4
+    },
+    {
+      "slot": 84,
+      "block": 5,
+      "tool": "prisma",
+      "task": 3,
+      "rep": 5,
+      "attemptId": "prisma-t3-r5-20270203T174712Z-7c491e",
+      "valid": true,
+      "voids": 1,
+      "costToPass": 0.8712,
+      "session": 4
+    },
+    {
+      "slot": 85,
+      "block": 5,
+      "tool": "prisma",
+      "task": 2,
+      "rep": 5,
+      "attemptId": "prisma-t2-r5-20270203T175901Z-7c5e50",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 0.6556,
+      "session": 4
+    },
+    {
+      "slot": 86,
+      "block": 5,
+      "tool": "kysely",
+      "task": 5,
+      "rep": 5,
+      "attemptId": "kysely-t5-r5-20270203T180840Z-7c6500",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 4.296,
+      "session": 4
+    },
+    {
+      "slot": 87,
+      "block": 5,
+      "tool": "prisma",
+      "task": 5,
+      "rep": 5,
+      "attemptId": "prisma-t5-r5-20270203T185545Z-7c8ae7",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.887,
+      "session": 4
+    },
+    {
+      "slot": 88,
+      "block": 5,
+      "tool": "drizzle",
+      "task": 4,
+      "rep": 5,
+      "attemptId": "drizzle-t4-r5-20270203T191844Z-7ca50a",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.7752999999999999,
+      "session": 4
+    },
+    {
+      "slot": 89,
+      "block": 5,
+      "tool": "typeorm",
+      "task": 5,
+      "rep": 5,
+      "attemptId": "typeorm-t5-r5-20270203T194036Z-7cb1f5",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 4.3726,
+      "session": 4
+    },
+    {
+      "slot": 90,
+      "block": 5,
+      "tool": "kysely",
+      "task": 1,
+      "rep": 5,
+      "attemptId": "kysely-t1-r5-20270203T202827Z-7ce5bc",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.2748,
+      "session": 4
+    },
+    {
+      "slot": 91,
+      "block": 5,
+      "tool": "drizzle",
+      "task": 2,
+      "rep": 5,
+      "attemptId": "drizzle-t2-r5-20270203T204418Z-7cf721",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.2304,
+      "session": 4
+    },
+    {
+      "slot": 92,
+      "block": 5,
+      "tool": "typeorm",
+      "task": 1,
+      "rep": 5,
+      "attemptId": "typeorm-t1-r5-20270203T210043Z-7cf809",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.7946,
+      "session": 4
+    },
+    {
+      "slot": 93,
+      "block": 5,
+      "tool": "typeorm",
+      "task": 4,
+      "rep": 5,
+      "attemptId": "typeorm-t4-r5-20270203T212146Z-7d14a8",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 3.2333999999999996,
+      "session": 4
+    },
+    {
+      "slot": 94,
+      "block": 5,
+      "tool": "drizzle",
+      "task": 1,
+      "rep": 5,
+      "attemptId": "drizzle-t1-r5-20270203T215813Z-7d336d",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 0.3337,
+      "session": 4
+    },
+    {
+      "slot": 95,
+      "block": 5,
+      "tool": "kysely",
+      "task": 2,
+      "rep": 5,
+      "attemptId": "kysely-t2-r5-20270203T220439Z-7d3db2",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.1348,
+      "session": 4
+    },
+    {
+      "slot": 96,
+      "block": 5,
+      "tool": "kysely",
+      "task": 3,
+      "rep": 5,
+      "attemptId": "kysely-t3-r5-20270204T045142Z-7ea8bd",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.3789,
+      "session": 5
+    },
+    {
+      "slot": 97,
+      "block": 5,
+      "tool": "typeorm",
+      "task": 2,
+      "rep": 5,
+      "attemptId": "typeorm-t2-r5-20270204T052037Z-7ece57",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 1.7661,
+      "session": 5
+    },
+    {
+      "slot": 98,
+      "block": 5,
+      "tool": "drizzle",
+      "task": 3,
+      "rep": 5,
+      "attemptId": "drizzle-t3-r5-20270204T054224Z-7eda26",
+      "valid": true,
+      "voids": 0,
+      "costToPass": "Infinity",
+      "session": 5
+    },
+    {
+      "slot": 99,
+      "block": 5,
+      "tool": "kysely",
+      "task": 4,
+      "rep": 5,
+      "attemptId": "kysely-t4-r5-20270204T060112Z-7ee938",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.3713,
+      "session": 5
+    },
+    {
+      "slot": 100,
+      "block": 5,
+      "tool": "typeorm",
+      "task": 3,
+      "rep": 5,
+      "attemptId": "typeorm-t3-r5-20270204T062801Z-7f00eb",
+      "valid": true,
+      "voids": 0,
+      "costToPass": 2.0007,
+      "session": 5
+    }
+  ],
+  "main": {
+    "n": 100,
+    "cellSizes": {
+      "prisma/task1": 5,
+      "drizzle/task1": 5,
+      "kysely/task1": 5,
+      "typeorm/task1": 5,
+      "prisma/task2": 5,
+      "drizzle/task2": 5,
+      "kysely/task2": 5,
+      "typeorm/task2": 5,
+      "prisma/task3": 5,
+      "drizzle/task3": 5,
+      "kysely/task3": 5,
+      "typeorm/task3": 5,
+      "prisma/task4": 5,
+      "drizzle/task4": 5,
+      "kysely/task4": 5,
+      "typeorm/task4": 5,
+      "prisma/task5": 5,
+      "drizzle/task5": 5,
+      "kysely/task5": 5,
+      "typeorm/task5": 5
+    },
+    "tests": [
+      {
+        "statistic": 184.5,
+        "p": 0.0000014264943064727514,
+        "method": "exact",
+        "permutations": 1016255020032,
+        "strata": [
+          {
+            "label": "task1",
+            "nX": 5,
+            "nY": 5,
+            "rankSumX": 34,
+            "assignments": 252
+          },
+          {
+            "label": "task2",
+            "nX": 5,
+            "nY": 5,
+            "rankSumX": 39,
+            "assignments": 252
+          },
+          {
+            "label": "task3",
+            "nX": 5,
+            "nY": 5,
+            "rankSumX": 40,
+            "assignments": 252
+          },
+          {
+            "label": "task4",
+            "nX": 5,
+            "nY": 5,
+            "rankSumX": 40,
+            "assignments": 252
+          },
+          {
+            "label": "task5",
+            "nX": 5,
+            "nY": 5,
+            "rankSumX": 31.5,
+            "assignments": 252
+          }
+        ],
+        "comparator": "prisma",
+        "significant": true
+      },
+      {
+        "statistic": 178,
+        "p": 0.00004706955936955054,
+        "method": "exact",
+        "permutations": 1016255020032,
+        "strata": [
+          {
+            "label": "task1",
+            "nX": 5,
+            "nY": 5,
+            "rankSumX": 38,
+            "assignments": 252
+          },
+          {
+            "label": "task2",
+            "nX": 5,
+            "nY": 5,
+            "rankSumX": 35,
+            "assignments": 252
+          },
+          {
+            "label": "task3",
+            "nX": 5,
+            "nY": 5,
+            "rankSumX": 28,
+            "assignments": 252
+          },
+          {
+            "label": "task4",
+            "nX": 5,
+            "nY": 5,
+            "rankSumX": 38,
+            "assignments": 252
+          },
+          {
+            "label": "task5",
+            "nX": 5,
+            "nY": 5,
+            "rankSumX": 39,
+            "assignments": 252
+          }
+        ],
+        "comparator": "drizzle",
+        "significant": true
+      },
+      {
+        "statistic": 169,
+        "p": 0.0015841861208708283,
+        "method": "exact",
+        "permutations": 1016255020032,
+        "strata": [
+          {
+            "label": "task1",
+            "nX": 5,
+            "nY": 5,
+            "rankSumX": 33,
+            "assignments": 252
+          },
+          {
+            "label": "task2",
+            "nX": 5,
+            "nY": 5,
+            "rankSumX": 40,
+            "assignments": 252
+          },
+          {
+            "label": "task3",
+            "nX": 5,
+            "nY": 5,
+            "rankSumX": 25,
+            "assignments": 252
+          },
+          {
+            "label": "task4",
+            "nX": 5,
+            "nY": 5,
+            "rankSumX": 33,
+            "assignments": 252
+          },
+          {
+            "label": "task5",
+            "nX": 5,
+            "nY": 5,
+            "rankSumX": 38,
+            "assignments": 252
+          }
+        ],
+        "comparator": "kysely",
+        "significant": true
+      }
+    ],
+    "taskRatios": [
+      {
+        "task": 1,
+        "primaryMedian": 1.7902,
+        "comparatorsMedian": 1.0243,
+        "ratio": 1.7477301571805135,
+        "excluded": null
+      },
+      {
+        "task": 2,
+        "primaryMedian": 2.622,
+        "comparatorsMedian": 1.0928,
+        "ratio": 2.3993411420204978,
+        "excluded": null
+      },
+      {
+        "task": 3,
+        "primaryMedian": 2.3948,
+        "comparatorsMedian": 1.9017,
+        "ratio": 1.2592943156123468,
+        "excluded": null
+      },
+      {
+        "task": 4,
+        "primaryMedian": 3.1285000000000003,
+        "comparatorsMedian": 1.454,
+        "ratio": 2.1516506189821185,
+        "excluded": null
+      },
+      {
+        "task": 5,
+        "primaryMedian": 4.3726,
+        "comparatorsMedian": 2.1164,
+        "ratio": 2.066055566055566,
+        "excluded": null
+      }
+    ],
+    "excludedTasks": [],
+    "headline": 2.066055566055566,
+    "interval": {
+      "lower": 1.3077226384273082,
+      "upper": 2.2454166666666664,
+      "resamples": 10000,
+      "seed": 20230023,
+      "undefinedResamples": 0,
+      "infiniteResamples": 0
+    },
+    "decision": {
+      "verdict": "Large gap",
+      "allSignificant": true,
+      "headlineAtLeastThreshold": true,
+      "upperBelowThreshold": false,
+      "notes": []
+    }
+  },
+  "sensitivities": [
+    {
+      "name": "voids_as_non_passes",
+      "description": "Every void counted as a non-pass: a slot that had any void attempt is counted as never passing, whatever its re-run did.",
+      "ran": true,
+      "result": {
+        "n": 100,
+        "cellSizes": {
+          "prisma/task1": 5,
+          "drizzle/task1": 5,
+          "kysely/task1": 5,
+          "typeorm/task1": 5,
+          "prisma/task2": 5,
+          "drizzle/task2": 5,
+          "kysely/task2": 5,
+          "typeorm/task2": 5,
+          "prisma/task3": 5,
+          "drizzle/task3": 5,
+          "kysely/task3": 5,
+          "typeorm/task3": 5,
+          "prisma/task4": 5,
+          "drizzle/task4": 5,
+          "kysely/task4": 5,
+          "typeorm/task4": 5,
+          "prisma/task5": 5,
+          "drizzle/task5": 5,
+          "kysely/task5": 5,
+          "typeorm/task5": 5
+        },
+        "tests": [
+          {
+            "statistic": 170.5,
+            "p": 0.0008318970104308851,
+            "method": "exact",
+            "permutations": 1016255020032,
+            "strata": [
+              {
+                "label": "task1",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 25,
+                "assignments": 252
+              },
+              {
+                "label": "task2",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 39,
+                "assignments": 252
+              },
+              {
+                "label": "task3",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 35,
+                "assignments": 252
+              },
+              {
+                "label": "task4",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 40,
+                "assignments": 252
+              },
+              {
+                "label": "task5",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 31.5,
+                "assignments": 252
+              }
+            ],
+            "comparator": "prisma",
+            "significant": true
+          },
+          {
+            "statistic": 178.5,
+            "p": 0.000034025063904639996,
+            "method": "exact",
+            "permutations": 1016255020032,
+            "strata": [
+              {
+                "label": "task1",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 38,
+                "assignments": 252
+              },
+              {
+                "label": "task2",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 35.5,
+                "assignments": 252
+              },
+              {
+                "label": "task3",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 28,
+                "assignments": 252
+              },
+              {
+                "label": "task4",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 38,
+                "assignments": 252
+              },
+              {
+                "label": "task5",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 39,
+                "assignments": 252
+              }
+            ],
+            "comparator": "drizzle",
+            "significant": true
+          },
+          {
+            "statistic": 169,
+            "p": 0.0015841861208708283,
+            "method": "exact",
+            "permutations": 1016255020032,
+            "strata": [
+              {
+                "label": "task1",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 33,
+                "assignments": 252
+              },
+              {
+                "label": "task2",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 40,
+                "assignments": 252
+              },
+              {
+                "label": "task3",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 25,
+                "assignments": 252
+              },
+              {
+                "label": "task4",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 33,
+                "assignments": 252
+              },
+              {
+                "label": "task5",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 38,
+                "assignments": 252
+              }
+            ],
+            "comparator": "kysely",
+            "significant": true
+          }
+        ],
+        "taskRatios": [
+          {
+            "task": 1,
+            "primaryMedian": 1.7902,
+            "comparatorsMedian": 1.0542,
+            "ratio": 1.6981597419844432,
+            "excluded": null
+          },
+          {
+            "task": 2,
+            "primaryMedian": 2.7561999999999998,
+            "comparatorsMedian": 1.0928,
+            "ratio": 2.52214494875549,
+            "excluded": null
+          },
+          {
+            "task": 3,
+            "primaryMedian": 2.3948,
+            "comparatorsMedian": 2.3708,
+            "ratio": 1.0101231651763118,
+            "excluded": null
+          },
+          {
+            "task": 4,
+            "primaryMedian": 3.1285000000000003,
+            "comparatorsMedian": 1.454,
+            "ratio": 2.1516506189821185,
+            "excluded": null
+          },
+          {
+            "task": 5,
+            "primaryMedian": 4.3726,
+            "comparatorsMedian": 2.1164,
+            "ratio": 2.066055566055566,
+            "excluded": null
+          }
+        ],
+        "excludedTasks": [],
+        "headline": 2.066055566055566,
+        "interval": {
+          "lower": 1.233843537414966,
+          "upper": 2.3172231054583996,
+          "resamples": 10000,
+          "seed": 20230023,
+          "undefinedResamples": 0,
+          "infiniteResamples": 0
+        },
+        "decision": {
+          "verdict": "Large gap",
+          "allSignificant": true,
+          "headlineAtLeastThreshold": true,
+          "upperBelowThreshold": false,
+          "notes": []
+        }
+      }
+    },
+    {
+      "name": "flagged_sessions_removed",
+      "description": "Attempts run in a flagged session removed (sessions flagged: 2).",
+      "ran": true,
+      "result": {
+        "n": 75,
+        "cellSizes": {
+          "prisma/task1": 3,
+          "drizzle/task1": 4,
+          "kysely/task1": 4,
+          "typeorm/task1": 4,
+          "prisma/task2": 3,
+          "drizzle/task2": 4,
+          "kysely/task2": 3,
+          "typeorm/task2": 5,
+          "prisma/task3": 4,
+          "drizzle/task3": 3,
+          "kysely/task3": 4,
+          "typeorm/task3": 4,
+          "prisma/task4": 4,
+          "drizzle/task4": 4,
+          "kysely/task4": 3,
+          "typeorm/task4": 4,
+          "prisma/task5": 4,
+          "drizzle/task5": 4,
+          "kysely/task5": 4,
+          "typeorm/task5": 3
+        },
+        "tests": [
+          {
+            "statistic": 112,
+            "p": 0.0001209704289879217,
+            "method": "exact",
+            "permutations": 336140000,
+            "strata": [
+              {
+                "label": "task1",
+                "nX": 4,
+                "nY": 3,
+                "rankSumX": 17,
+                "assignments": 35
+              },
+              {
+                "label": "task2",
+                "nX": 5,
+                "nY": 3,
+                "rankSumX": 29,
+                "assignments": 56
+              },
+              {
+                "label": "task3",
+                "nX": 4,
+                "nY": 4,
+                "rankSumX": 26,
+                "assignments": 70
+              },
+              {
+                "label": "task4",
+                "nX": 4,
+                "nY": 4,
+                "rankSumX": 26,
+                "assignments": 70
+              },
+              {
+                "label": "task5",
+                "nX": 3,
+                "nY": 4,
+                "rankSumX": 14,
+                "assignments": 35
+              }
+            ],
+            "comparator": "prisma",
+            "significant": true
+          },
+          {
+            "statistic": 112,
+            "p": 0.0009672636401499375,
+            "method": "exact",
+            "permutations": 756315000,
+            "strata": [
+              {
+                "label": "task1",
+                "nX": 4,
+                "nY": 4,
+                "rankSumX": 26,
+                "assignments": 70
+              },
+              {
+                "label": "task2",
+                "nX": 5,
+                "nY": 4,
+                "rankSumX": 30,
+                "assignments": 126
+              },
+              {
+                "label": "task3",
+                "nX": 4,
+                "nY": 3,
+                "rankSumX": 13,
+                "assignments": 35
+              },
+              {
+                "label": "task4",
+                "nX": 4,
+                "nY": 4,
+                "rankSumX": 25,
+                "assignments": 70
+              },
+              {
+                "label": "task5",
+                "nX": 3,
+                "nY": 4,
+                "rankSumX": 18,
+                "assignments": 35
+              }
+            ],
+            "comparator": "drizzle",
+            "significant": true
+          },
+          {
+            "statistic": 103,
+            "p": 0.011983771642767895,
+            "method": "exact",
+            "permutations": 336140000,
+            "strata": [
+              {
+                "label": "task1",
+                "nX": 4,
+                "nY": 4,
+                "rankSumX": 20,
+                "assignments": 70
+              },
+              {
+                "label": "task2",
+                "nX": 5,
+                "nY": 3,
+                "rankSumX": 30,
+                "assignments": 56
+              },
+              {
+                "label": "task3",
+                "nX": 4,
+                "nY": 4,
+                "rankSumX": 19,
+                "assignments": 70
+              },
+              {
+                "label": "task4",
+                "nX": 4,
+                "nY": 3,
+                "rankSumX": 17,
+                "assignments": 35
+              },
+              {
+                "label": "task5",
+                "nX": 3,
+                "nY": 4,
+                "rankSumX": 17,
+                "assignments": 35
+              }
+            ],
+            "comparator": "kysely",
+            "significant": true
+          }
+        ],
+        "taskRatios": [
+          {
+            "task": 1,
+            "primaryMedian": 1.68295,
+            "comparatorsMedian": 1.0243,
+            "ratio": 1.6430245045396856,
+            "excluded": null
+          },
+          {
+            "task": 2,
+            "primaryMedian": 2.622,
+            "comparatorsMedian": 1.1993,
+            "ratio": 2.186275327274243,
+            "excluded": null
+          },
+          {
+            "task": 3,
+            "primaryMedian": 2.4507,
+            "comparatorsMedian": 2.3708,
+            "ratio": 1.033701704066138,
+            "excluded": null
+          },
+          {
+            "task": 4,
+            "primaryMedian": 3.18095,
+            "comparatorsMedian": 1.44,
+            "ratio": 2.2089930555555557,
+            "excluded": null
+          },
+          {
+            "task": 5,
+            "primaryMedian": 4.3726,
+            "comparatorsMedian": 2.0700000000000003,
+            "ratio": 2.112367149758454,
+            "excluded": null
+          }
+        ],
+        "excludedTasks": [],
+        "headline": 2.112367149758454,
+        "interval": {
+          "lower": 1.2462906529449966,
+          "upper": 2.2770299609205384,
+          "resamples": 10000,
+          "seed": 20230023,
+          "undefinedResamples": 0,
+          "infiniteResamples": 0
+        },
+        "decision": {
+          "verdict": "Large gap",
+          "allSignificant": true,
+          "headlineAtLeastThreshold": true,
+          "upperBelowThreshold": false,
+          "notes": []
+        }
+      }
+    },
+    {
+      "name": "defective_task_removed",
+      "description": "Task(s) 3 removed as defective.",
+      "ran": true,
+      "result": {
+        "n": 80,
+        "cellSizes": {
+          "prisma/task1": 5,
+          "drizzle/task1": 5,
+          "kysely/task1": 5,
+          "typeorm/task1": 5,
+          "prisma/task2": 5,
+          "drizzle/task2": 5,
+          "kysely/task2": 5,
+          "typeorm/task2": 5,
+          "prisma/task4": 5,
+          "drizzle/task4": 5,
+          "kysely/task4": 5,
+          "typeorm/task4": 5,
+          "prisma/task5": 5,
+          "drizzle/task5": 5,
+          "kysely/task5": 5,
+          "typeorm/task5": 5
+        },
+        "tests": [
+          {
+            "statistic": 144.5,
+            "p": 0.00008177604475437983,
+            "method": "exact",
+            "permutations": 4032758016,
+            "strata": [
+              {
+                "label": "task1",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 34,
+                "assignments": 252
+              },
+              {
+                "label": "task2",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 39,
+                "assignments": 252
+              },
+              {
+                "label": "task4",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 40,
+                "assignments": 252
+              },
+              {
+                "label": "task5",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 31.5,
+                "assignments": 252
+              }
+            ],
+            "comparator": "prisma",
+            "significant": true
+          },
+          {
+            "statistic": 150,
+            "p": 0.000004491715081374226,
+            "method": "exact",
+            "permutations": 4032758016,
+            "strata": [
+              {
+                "label": "task1",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 38,
+                "assignments": 252
+              },
+              {
+                "label": "task2",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 35,
+                "assignments": 252
+              },
+              {
+                "label": "task4",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 38,
+                "assignments": 252
+              },
+              {
+                "label": "task5",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 39,
+                "assignments": 252
+              }
+            ],
+            "comparator": "drizzle",
+            "significant": true
+          },
+          {
+            "statistic": 144,
+            "p": 0.00012804190034495738,
+            "method": "exact",
+            "permutations": 4032758016,
+            "strata": [
+              {
+                "label": "task1",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 33,
+                "assignments": 252
+              },
+              {
+                "label": "task2",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 40,
+                "assignments": 252
+              },
+              {
+                "label": "task4",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 33,
+                "assignments": 252
+              },
+              {
+                "label": "task5",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 38,
+                "assignments": 252
+              }
+            ],
+            "comparator": "kysely",
+            "significant": true
+          }
+        ],
+        "taskRatios": [
+          {
+            "task": 1,
+            "primaryMedian": 1.7902,
+            "comparatorsMedian": 1.0243,
+            "ratio": 1.7477301571805135,
+            "excluded": null
+          },
+          {
+            "task": 2,
+            "primaryMedian": 2.622,
+            "comparatorsMedian": 1.0928,
+            "ratio": 2.3993411420204978,
+            "excluded": null
+          },
+          {
+            "task": 4,
+            "primaryMedian": 3.1285000000000003,
+            "comparatorsMedian": 1.454,
+            "ratio": 2.1516506189821185,
+            "excluded": null
+          },
+          {
+            "task": 5,
+            "primaryMedian": 4.3726,
+            "comparatorsMedian": 2.1164,
+            "ratio": 2.066055566055566,
+            "excluded": null
+          }
+        ],
+        "excludedTasks": [],
+        "headline": 2.1088530925188422,
+        "interval": {
+          "lower": 1.4929346555570389,
+          "upper": 2.3972847222222224,
+          "resamples": 10000,
+          "seed": 20230023,
+          "undefinedResamples": 0,
+          "infiniteResamples": 0
+        },
+        "decision": {
+          "verdict": "Large gap",
+          "allSignificant": true,
+          "headlineAtLeastThreshold": true,
+          "upperBelowThreshold": false,
+          "notes": []
+        }
+      }
+    },
+    {
+      "name": "unaided_only",
+      "description": "Unaided cost only: the first invocation's cost if it passed unaided, otherwise never-pass.",
+      "ran": true,
+      "result": {
+        "n": 100,
+        "cellSizes": {
+          "prisma/task1": 5,
+          "drizzle/task1": 5,
+          "kysely/task1": 5,
+          "typeorm/task1": 5,
+          "prisma/task2": 5,
+          "drizzle/task2": 5,
+          "kysely/task2": 5,
+          "typeorm/task2": 5,
+          "prisma/task3": 5,
+          "drizzle/task3": 5,
+          "kysely/task3": 5,
+          "typeorm/task3": 5,
+          "prisma/task4": 5,
+          "drizzle/task4": 5,
+          "kysely/task4": 5,
+          "typeorm/task4": 5,
+          "prisma/task5": 5,
+          "drizzle/task5": 5,
+          "kysely/task5": 5,
+          "typeorm/task5": 5
+        },
+        "tests": [
+          {
+            "statistic": 134.5,
+            "p": 0.6478816095228418,
+            "method": "exact",
+            "permutations": 1016255020032,
+            "strata": [
+              {
+                "label": "task1",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 24,
+                "assignments": 252
+              },
+              {
+                "label": "task2",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 31,
+                "assignments": 252
+              },
+              {
+                "label": "task3",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 26,
+                "assignments": 252
+              },
+              {
+                "label": "task4",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 31,
+                "assignments": 252
+              },
+              {
+                "label": "task5",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 22.5,
+                "assignments": 252
+              }
+            ],
+            "comparator": "prisma",
+            "significant": false
+          },
+          {
+            "statistic": 139,
+            "p": 0.43823946283283927,
+            "method": "exact",
+            "permutations": 1016255020032,
+            "strata": [
+              {
+                "label": "task1",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 32,
+                "assignments": 252
+              },
+              {
+                "label": "task2",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 28,
+                "assignments": 252
+              },
+              {
+                "label": "task3",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 22.5,
+                "assignments": 252
+              },
+              {
+                "label": "task4",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 28,
+                "assignments": 252
+              },
+              {
+                "label": "task5",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 28.5,
+                "assignments": 252
+              }
+            ],
+            "comparator": "drizzle",
+            "significant": false
+          },
+          {
+            "statistic": 143.5,
+            "p": 0.26537507611377703,
+            "method": "exact",
+            "permutations": 1016255020032,
+            "strata": [
+              {
+                "label": "task1",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 27,
+                "assignments": 252
+              },
+              {
+                "label": "task2",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 34,
+                "assignments": 252
+              },
+              {
+                "label": "task3",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 22.5,
+                "assignments": 252
+              },
+              {
+                "label": "task4",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 34,
+                "assignments": 252
+              },
+              {
+                "label": "task5",
+                "nX": 5,
+                "nY": 5,
+                "rankSumX": 26,
+                "assignments": 252
+              }
+            ],
+            "comparator": "kysely",
+            "significant": false
+          }
+        ],
+        "taskRatios": [
+          {
+            "task": 1,
+            "primaryMedian": 1.7946,
+            "comparatorsMedian": "Infinity",
+            "ratio": 0,
+            "excluded": null
+          },
+          {
+            "task": 2,
+            "primaryMedian": "Infinity",
+            "comparatorsMedian": "Infinity",
+            "ratio": null,
+            "excluded": "both_infinite"
+          },
+          {
+            "task": 3,
+            "primaryMedian": "Infinity",
+            "comparatorsMedian": "Infinity",
+            "ratio": null,
+            "excluded": "both_infinite"
+          },
+          {
+            "task": 4,
+            "primaryMedian": "Infinity",
+            "comparatorsMedian": "Infinity",
+            "ratio": null,
+            "excluded": "both_infinite"
+          },
+          {
+            "task": 5,
+            "primaryMedian": "Infinity",
+            "comparatorsMedian": "Infinity",
+            "ratio": null,
+            "excluded": "both_infinite"
+          }
+        ],
+        "excludedTasks": [
+          {
+            "task": 2,
+            "reason": "both_infinite"
+          },
+          {
+            "task": 3,
+            "reason": "both_infinite"
+          },
+          {
+            "task": 4,
+            "reason": "both_infinite"
+          },
+          {
+            "task": 5,
+            "reason": "both_infinite"
+          }
+        ],
+        "headline": 0,
+        "interval": {
+          "lower": 0,
+          "upper": "Infinity",
+          "resamples": 10000,
+          "seed": 20230023,
+          "undefinedResamples": 649,
+          "infiniteResamples": 3071
+        },
+        "decision": {
+          "verdict": "Inconclusive",
+          "allSignificant": false,
+          "headlineAtLeastThreshold": false,
+          "upperBelowThreshold": false,
+          "notes": []
+        }
+      }
+    }
+  ],
+  "descriptive": [
+    {
+      "tool": "prisma",
+      "task": 1,
+      "attempts": 5,
+      "passedUnaided": 1,
+      "passedRecovered": 3,
+      "neverPassed": 1,
+      "passRate": 0.8,
+      "medianCostToPass": 1.03925,
+      "medianTotalCost": 1.0542,
+      "medianInputTokens": 422,
+      "medianOutputTokens": 1054,
+      "medianCacheReadTokens": 63252,
+      "medianAgentWallMin": 10.542,
+      "medianModelResponses": 21,
+      "webSearches": 4,
+      "webFetches": 3,
+      "attemptsWithWebUse": 4,
+      "voidsInSlot": 3
+    },
+    {
+      "tool": "prisma",
+      "task": 2,
+      "attempts": 5,
+      "passedUnaided": 2,
+      "passedRecovered": 3,
+      "neverPassed": 0,
+      "passRate": 1,
+      "medianCostToPass": 0.9600000000000001,
+      "medianTotalCost": 0.9600000000000001,
+      "medianInputTokens": 385,
+      "medianOutputTokens": 960,
+      "medianCacheReadTokens": 57600,
+      "medianAgentWallMin": 9.6,
+      "medianModelResponses": 19,
+      "webSearches": 7,
+      "webFetches": 3,
+      "attemptsWithWebUse": 5,
+      "voidsInSlot": 0
+    },
+    {
+      "tool": "prisma",
+      "task": 3,
+      "attempts": 5,
+      "passedUnaided": 1,
+      "passedRecovered": 4,
+      "neverPassed": 0,
+      "passRate": 1,
+      "medianCostToPass": 1.4091,
+      "medianTotalCost": 1.4091,
+      "medianInputTokens": 564,
+      "medianOutputTokens": 1409,
+      "medianCacheReadTokens": 84546,
+      "medianAgentWallMin": 14.091,
+      "medianModelResponses": 28,
+      "webSearches": 2,
+      "webFetches": 1,
+      "attemptsWithWebUse": 2,
+      "voidsInSlot": 1
+    },
+    {
+      "tool": "prisma",
+      "task": 4,
+      "attempts": 5,
+      "passedUnaided": 2,
+      "passedRecovered": 3,
+      "neverPassed": 0,
+      "passRate": 1,
+      "medianCostToPass": 1.2889,
+      "medianTotalCost": 1.2889,
+      "medianInputTokens": 515,
+      "medianOutputTokens": 1288,
+      "medianCacheReadTokens": 77334,
+      "medianAgentWallMin": 12.889,
+      "medianModelResponses": 26,
+      "webSearches": 0,
+      "webFetches": 2,
+      "attemptsWithWebUse": 2,
+      "voidsInSlot": 0
+    },
+    {
+      "tool": "prisma",
+      "task": 5,
+      "attempts": 5,
+      "passedUnaided": 0,
+      "passedRecovered": 4,
+      "neverPassed": 1,
+      "passRate": 0.8,
+      "medianCostToPass": 2.1963,
+      "medianTotalCost": 2.5056000000000003,
+      "medianInputTokens": 1003,
+      "medianOutputTokens": 2506,
+      "medianCacheReadTokens": 150336,
+      "medianAgentWallMin": 25.056,
+      "medianModelResponses": 50,
+      "webSearches": 7,
+      "webFetches": 4,
+      "attemptsWithWebUse": 5,
+      "voidsInSlot": 0
+    },
+    {
+      "tool": "prisma",
+      "task": "all",
+      "attempts": 25,
+      "passedUnaided": 6,
+      "passedRecovered": 17,
+      "neverPassed": 2,
+      "passRate": 0.92,
+      "medianCostToPass": 1.2889,
+      "medianTotalCost": 1.2889,
+      "medianInputTokens": 515,
+      "medianOutputTokens": 1288,
+      "medianCacheReadTokens": 77334,
+      "medianAgentWallMin": 12.889,
+      "medianModelResponses": 26,
+      "webSearches": 20,
+      "webFetches": 13,
+      "attemptsWithWebUse": 18,
+      "voidsInSlot": 4
+    },
+    {
+      "tool": "drizzle",
+      "task": 1,
+      "attempts": 5,
+      "passedUnaided": 3,
+      "passedRecovered": 2,
+      "neverPassed": 0,
+      "passRate": 1,
+      "medianCostToPass": 0.6581,
+      "medianTotalCost": 0.6581,
+      "medianInputTokens": 262,
+      "medianOutputTokens": 659,
+      "medianCacheReadTokens": 39486,
+      "medianAgentWallMin": 6.607,
+      "medianModelResponses": 15,
+      "webSearches": 8,
+      "webFetches": 1,
+      "attemptsWithWebUse": 5,
+      "voidsInSlot": 0
+    },
+    {
+      "tool": "drizzle",
+      "task": 2,
+      "attempts": 5,
+      "passedUnaided": 1,
+      "passedRecovered": 3,
+      "neverPassed": 1,
+      "passRate": 0.8,
+      "medianCostToPass": 1.24355,
+      "medianTotalCost": 1.2567,
+      "medianInputTokens": 503,
+      "medianOutputTokens": 1257,
+      "medianCacheReadTokens": 75402,
+      "medianAgentWallMin": 12.567,
+      "medianModelResponses": 26,
+      "webSearches": 3,
+      "webFetches": 1,
+      "attemptsWithWebUse": 3,
+      "voidsInSlot": 0
+    },
+    {
+      "tool": "drizzle",
+      "task": 3,
+      "attempts": 5,
+      "passedUnaided": 0,
+      "passedRecovered": 3,
+      "neverPassed": 2,
+      "passRate": 0.6,
+      "medianCostToPass": 1.9017,
+      "medianTotalCost": 1.9017,
+      "medianInputTokens": 760,
+      "medianOutputTokens": 1902,
+      "medianCacheReadTokens": 114102,
+      "medianAgentWallMin": 19.017,
+      "medianModelResponses": 38,
+      "webSearches": 2,
+      "webFetches": 1,
+      "attemptsWithWebUse": 2,
+      "voidsInSlot": 0
+    },
+    {
+      "tool": "drizzle",
+      "task": 4,
+      "attempts": 5,
+      "passedUnaided": 1,
+      "passedRecovered": 4,
+      "neverPassed": 0,
+      "passRate": 1,
+      "medianCostToPass": 1.7752999999999999,
+      "medianTotalCost": 1.7752999999999999,
+      "medianInputTokens": 710,
+      "medianOutputTokens": 1776,
+      "medianCacheReadTokens": 106518,
+      "medianAgentWallMin": 17.753,
+      "medianModelResponses": 36,
+      "webSearches": 2,
+      "webFetches": 4,
+      "attemptsWithWebUse": 4,
+      "voidsInSlot": 0
+    },
+    {
+      "tool": "drizzle",
+      "task": 5,
+      "attempts": 5,
+      "passedUnaided": 2,
+      "passedRecovered": 3,
+      "neverPassed": 0,
+      "passRate": 1,
+      "medianCostToPass": 2.0236,
+      "medianTotalCost": 2.0236,
+      "medianInputTokens": 810,
+      "medianOutputTokens": 2024,
+      "medianCacheReadTokens": 121416,
+      "medianAgentWallMin": 20.236,
+      "medianModelResponses": 40,
+      "webSearches": 4,
+      "webFetches": 4,
+      "attemptsWithWebUse": 5,
+      "voidsInSlot": 0
+    },
+    {
+      "tool": "drizzle",
+      "task": "all",
+      "attempts": 25,
+      "passedUnaided": 7,
+      "passedRecovered": 15,
+      "neverPassed": 3,
+      "passRate": 0.88,
+      "medianCostToPass": 1.5585,
+      "medianTotalCost": 1.6629999999999998,
+      "medianInputTokens": 666,
+      "medianOutputTokens": 1663,
+      "medianCacheReadTokens": 99780,
+      "medianAgentWallMin": 16.63,
+      "medianModelResponses": 33,
+      "webSearches": 19,
+      "webFetches": 11,
+      "attemptsWithWebUse": 19,
+      "voidsInSlot": 0
+    },
+    {
+      "tool": "kysely",
+      "task": 1,
+      "attempts": 5,
+      "passedUnaided": 2,
+      "passedRecovered": 2,
+      "neverPassed": 1,
+      "passRate": 0.8,
+      "medianCostToPass": 1.0598,
+      "medianTotalCost": 1.0357,
+      "medianInputTokens": 413,
+      "medianOutputTokens": 1037,
+      "medianCacheReadTokens": 62142,
+      "medianAgentWallMin": 10.357,
+      "medianModelResponses": 23,
+      "webSearches": 5,
+      "webFetches": 2,
+      "attemptsWithWebUse": 4,
+      "voidsInSlot": 0
+    },
+    {
+      "tool": "kysely",
+      "task": 2,
+      "attempts": 5,
+      "passedUnaided": 3,
+      "passedRecovered": 2,
+      "neverPassed": 0,
+      "passRate": 1,
+      "medianCostToPass": 1.0928,
+      "medianTotalCost": 1.0928,
+      "medianInputTokens": 437,
+      "medianOutputTokens": 1093,
+      "medianCacheReadTokens": 65568,
+      "medianAgentWallMin": 10.928,
+      "medianModelResponses": 22,
+      "webSearches": 5,
+      "webFetches": 1,
+      "attemptsWithWebUse": 4,
+      "voidsInSlot": 0
+    },
+    {
+      "tool": "kysely",
+      "task": 3,
+      "attempts": 5,
+      "passedUnaided": 0,
+      "passedRecovered": 4,
+      "neverPassed": 1,
+      "passRate": 0.8,
+      "medianCostToPass": 2.4528,
+      "medianTotalCost": 2.3789,
+      "medianInputTokens": 952,
+      "medianOutputTokens": 2379,
+      "medianCacheReadTokens": 142734,
+      "medianAgentWallMin": 23.789,
+      "medianModelResponses": 47,
+      "webSearches": 4,
+      "webFetches": 3,
+      "attemptsWithWebUse": 4,
+      "voidsInSlot": 0
+    },
+    {
+      "tool": "kysely",
+      "task": 4,
+      "attempts": 5,
+      "passedUnaided": 3,
+      "passedRecovered": 1,
+      "neverPassed": 1,
+      "passRate": 0.8,
+      "medianCostToPass": 1.41765,
+      "medianTotalCost": 1.6026,
+      "medianInputTokens": 641,
+      "medianOutputTokens": 1603,
+      "medianCacheReadTokens": 96156,
+      "medianAgentWallMin": 16.026,
+      "medianModelResponses": 32,
+      "webSearches": 8,
+      "webFetches": 2,
+      "attemptsWithWebUse": 5,
+      "voidsInSlot": 0
+    },
+    {
+      "tool": "kysely",
+      "task": 5,
+      "attempts": 5,
+      "passedUnaided": 1,
+      "passedRecovered": 4,
+      "neverPassed": 0,
+      "passRate": 1,
+      "medianCostToPass": 2.1164,
+      "medianTotalCost": 2.1164,
+      "medianInputTokens": 847,
+      "medianOutputTokens": 2117,
+      "medianCacheReadTokens": 126984,
+      "medianAgentWallMin": 21.164,
+      "medianModelResponses": 42,
+      "webSearches": 7,
+      "webFetches": 4,
+      "attemptsWithWebUse": 5,
+      "voidsInSlot": 0
+    },
+    {
+      "tool": "kysely",
+      "task": "all",
+      "attempts": 25,
+      "passedUnaided": 9,
+      "passedRecovered": 13,
+      "neverPassed": 3,
+      "passRate": 0.88,
+      "medianCostToPass": 1.2904499999999999,
+      "medianTotalCost": 1.3061,
+      "medianInputTokens": 523,
+      "medianOutputTokens": 1306,
+      "medianCacheReadTokens": 78366,
+      "medianAgentWallMin": 13.061,
+      "medianModelResponses": 26,
+      "webSearches": 29,
+      "webFetches": 12,
+      "attemptsWithWebUse": 22,
+      "voidsInSlot": 0
+    },
+    {
+      "tool": "typeorm",
+      "task": 1,
+      "attempts": 5,
+      "passedUnaided": 3,
+      "passedRecovered": 2,
+      "neverPassed": 0,
+      "passRate": 1,
+      "medianCostToPass": 1.7902,
+      "medianTotalCost": 1.7902,
+      "medianInputTokens": 715,
+      "medianOutputTokens": 1791,
+      "medianCacheReadTokens": 107412,
+      "medianAgentWallMin": 17.902,
+      "medianModelResponses": 35,
+      "webSearches": 5,
+      "webFetches": 2,
+      "attemptsWithWebUse": 4,
+      "voidsInSlot": 0
+    },
+    {
+      "tool": "typeorm",
+      "task": 2,
+      "attempts": 5,
+      "passedUnaided": 1,
+      "passedRecovered": 4,
+      "neverPassed": 0,
+      "passRate": 1,
+      "medianCostToPass": 2.622,
+      "medianTotalCost": 2.622,
+      "medianInputTokens": 1049,
+      "medianOutputTokens": 2622,
+      "medianCacheReadTokens": 157320,
+      "medianAgentWallMin": 26.22,
+      "medianModelResponses": 53,
+      "webSearches": 3,
+      "webFetches": 4,
+      "attemptsWithWebUse": 5,
+      "voidsInSlot": 1
+    },
+    {
+      "tool": "typeorm",
+      "task": 3,
+      "attempts": 5,
+      "passedUnaided": 2,
+      "passedRecovered": 3,
+      "neverPassed": 0,
+      "passRate": 1,
+      "medianCostToPass": 2.3948,
+      "medianTotalCost": 2.3948,
+      "medianInputTokens": 958,
+      "medianOutputTokens": 2395,
+      "medianCacheReadTokens": 143688,
+      "medianAgentWallMin": 23.948,
+      "medianModelResponses": 48,
+      "webSearches": 5,
+      "webFetches": 4,
+      "attemptsWithWebUse": 5,
+      "voidsInSlot": 0
+    },
+    {
+      "tool": "typeorm",
+      "task": 4,
+      "attempts": 5,
+      "passedUnaided": 1,
+      "passedRecovered": 4,
+      "neverPassed": 0,
+      "passRate": 1,
+      "medianCostToPass": 3.1285000000000003,
+      "medianTotalCost": 3.1285000000000003,
+      "medianInputTokens": 1252,
+      "medianOutputTokens": 3128,
+      "medianCacheReadTokens": 187710,
+      "medianAgentWallMin": 31.285,
+      "medianModelResponses": 62,
+      "webSearches": 4,
+      "webFetches": 3,
+      "attemptsWithWebUse": 4,
+      "voidsInSlot": 0
+    },
+    {
+      "tool": "typeorm",
+      "task": 5,
+      "attempts": 5,
+      "passedUnaided": 2,
+      "passedRecovered": 2,
+      "neverPassed": 1,
+      "passRate": 0.8,
+      "medianCostToPass": 3.43365,
+      "medianTotalCost": 2.4947,
+      "medianInputTokens": 998,
+      "medianOutputTokens": 2495,
+      "medianCacheReadTokens": 149682,
+      "medianAgentWallMin": 24.947,
+      "medianModelResponses": 50,
+      "webSearches": 4,
+      "webFetches": 1,
+      "attemptsWithWebUse": 4,
+      "voidsInSlot": 0
+    },
+    {
+      "tool": "typeorm",
+      "task": "all",
+      "attempts": 25,
+      "passedUnaided": 9,
+      "passedRecovered": 15,
+      "neverPassed": 1,
+      "passRate": 0.96,
+      "medianCostToPass": 2.3674999999999997,
+      "medianTotalCost": 2.3402,
+      "medianInputTokens": 936,
+      "medianOutputTokens": 2340,
+      "medianCacheReadTokens": 140412,
+      "medianAgentWallMin": 23.402,
+      "medianModelResponses": 47,
+      "webSearches": 21,
+      "webFetches": 14,
+      "attemptsWithWebUse": 22,
+      "voidsInSlot": 1
+    }
+  ],
+  "toolVersions": [
+    {
+      "tool": "prisma",
+      "package": "@prisma/client",
+      "versions": {
+        "1.0.0": 25
+      }
+    },
+    {
+      "tool": "prisma",
+      "package": "prisma",
+      "versions": {
+        "1.0.0": 25
+      }
+    },
+    {
+      "tool": "drizzle",
+      "package": "drizzle-orm",
+      "versions": {
+        "1.0.0": 25
+      }
+    },
+    {
+      "tool": "drizzle",
+      "package": "drizzle-kit",
+      "versions": {
+        "1.0.0": 25
+      }
+    },
+    {
+      "tool": "kysely",
+      "package": "kysely",
+      "versions": {
+        "1.0.0": 25
+      }
+    },
+    {
+      "tool": "typeorm",
+      "package": "typeorm",
+      "versions": {
+        "0.3.20": 25
+      }
+    }
+  ],
+  "orderDeviations": [],
+  "ignoredPaths": []
+}
