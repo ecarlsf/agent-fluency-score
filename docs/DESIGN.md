@@ -141,12 +141,13 @@ Every rule here is applied by a script that is frozen with the design. The opera
 **Voids.** An attempt is voided, by script, if any of these holds:
 
 - The result reports a rate-limit or service error.
+- An invocation ended in an error, or was killed, without reporting a result and without reaching a cap. The same applies if it reported no cost or no session to resume. The agent is not charged for failures that are not its own.
 - The transcript shows more than 5 minutes with no event while an invocation is open.
-- The per-model usage shows a main model other than the pinned one.
+- Any invocation's per-model usage shows a main model other than the pinned one.
 - An isolation check fails (§7).
 - The harness itself failed (for example it could not reset the database).
 
-A voided attempt is re-run in the next slot. Voids are reported per tool, and the analysis is repeated with every void counted as a non-pass (§9). Long attempts are more exposed to rate limits, so this check matters.
+A voided attempt is re-run in the next slot. Voids are reported per tool and by reason, and the analysis is repeated with every void counted as a non-pass (§9). Long attempts are more exposed to rate limits, so this check matters.
 
 **Environment.** No other agent sessions run on the account during a session. A pre-flight script checks what it can and aborts otherwise.
 
@@ -198,7 +199,7 @@ Cost is used because it is the one figure v1.0 recorded consistently, and it ref
 
 Everything in this section is fixed at the freeze, as a committed script.
 
-**The tests.** Three one-sided permutation tests on the primary outcome, each stratified by task: TypeORM against Prisma, against Drizzle, and against Kysely. Rank sums with mid-ranks for ties. Significance level 0.05 each. TypeORM must beat each comparator, so no correction is applied. A pooled comparison is not enough: it could be driven by one cheap comparator.
+**The tests.** Three one-sided permutation tests on the primary outcome, each stratified by task: TypeORM against Prisma, against Drizzle, and against Kysely. Rank sums with mid-ranks for ties. The p-values are exact: every relabelling within each task is counted. Significant means p ≤ 0.05. TypeORM must beat each comparator, so no correction is applied. A pooled comparison is not enough: it could be driven by one cheap comparator.
 
 **The effect size.** For each task, TypeORM's median cost to pass divided by the median of the other three tools' attempts pooled. The headline figure is the median of the five task ratios. Its interval is a 95% percentile bootstrap with 10,000 resamples, resampling attempts within each tool-and-task cell. If both medians for a task are infinite, that task is left out of the ratio and reported.
 
@@ -206,13 +207,13 @@ Everything in this section is fixed at the freeze, as a committed script.
 
 | Verdict | Condition |
 |---|---|
-| Large gap | All three tests significant **and** the headline ratio is 1.5 or more |
+| Large gap | All three tests significant **and** the headline ratio is 1.5 or more **and** the upper end of its interval is 1.5 or more |
 | No large gap | The upper end of the ratio's interval is below 1.5 |
 | Inconclusive | Anything else |
 
 "No large gap" means a gap of 1.5 times or more is ruled out. It does not mean no gap. If the tests are significant but the interval sits below 1.5, the report says there is a smaller gap and gives its size.
 
-**What this design can detect.** A simulation of this test and rule, using the spread seen in v1.0, suggests: with a true ratio of 1.9, "inconclusive" in roughly 1 case in 10; with a true ratio of 1.5, about half; with no gap, "no large gap" in roughly 4 to 9 cases in 10, depending on how noisy the attempts are. These are approximate. The simulation is re-run against the final script and committed before the freeze.
+**What this design can detect.** A simulation of this test and rule (`cli/scripts/analysis/output/simulation.md`) was run at four levels of noise, from a within-cell spread of log cost of 0.10 up to 0.55. With a true ratio of 1.9, the result is "inconclusive" in under 1 case in 100 at low noise, about 1 in 10 at 0.40 and about 1 in 3 at 0.55. With a true ratio of 1.5, it is "large gap" in 2 to 5 cases in 10 and "inconclusive" in most of the rest. With no gap, it is "no large gap" in nearly every case at low noise, 6 to 7 in 10 at 0.40 and 3 in 10 at 0.55. A false "large gap" with no true gap came up in at most 2 studies in 1,000. How noisy real attempts are is not known until the shakedown. The remaining edge cases of the analysis are fixed in `docs/ANALYSIS.md`.
 
 **Sensitivity analyses,** also fixed in advance and reported beside the main result. None of them can change the verdict:
 
