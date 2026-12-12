@@ -186,6 +186,8 @@ program
   .option("--runs-root <path>", "where attempt logs go (default <root>/runs/v2)")
   .option("--root <path>", "repository root", defaultRoot)
   .option("--agent <kind>", "agent adapter: claude or stub", "claude")
+  .option("--isolation <kind>", "container (default for a real agent) or host-test (stub agent only)")
+  .option("--preflight-host-db-port <port>", "port probed for the host PostgreSQL by the pre-flight check (default 5432)")
   .option("--stub-script <file>", "JSON script for --agent stub")
   .option("--keep-database", "do not drop the attempt database at the end", false)
   .option("--remove-workspace", "delete the workspace at the end", false)

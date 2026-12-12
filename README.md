@@ -117,7 +117,7 @@ npx tsx src/index.ts aggregate
 
 | Command | Description |
 |---------|-------------|
-| `attempt -c <category> -t <tool> --task <n> --rep <n> --model <id>` | v2: run one independent attempt (see `docs/HARNESS.md`) |
+| `attempt -c <category> -t <tool> --task <n> --rep <n> --model <id>` | v2: run one independent attempt in a container (see `docs/HARNESS.md`) |
 | `legacy-auto-run -c <category> -t <tool>` | Run a fully automated benchmark (no human intervention) |
 | `legacy-run -c <category> -t <tool>` | Run a benchmark interactively |
 | `legacy-setup -c <category> -t <tool>` | Prepare a tool directory for benchmarking |

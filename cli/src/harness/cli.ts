@@ -7,6 +7,8 @@ import { StubAgent, type StubScript } from "./stub-agent.js";
 import { runAttempt } from "./attempt.js";
 import { resolveTaskPrompt } from "./prompt.js";
 import type { AgentAdapter } from "./agent.js";
+import { hostTestIsolation, type Isolation } from "./isolation.js";
+import { createContainerIsolation, defaultAdminUrl } from "./container-isolation.js";
 
 function fail(msg: string): never {
   console.error(chalk.red(`\n  ${msg}\n`));
@@ -39,17 +41,26 @@ export async function runAttemptCommand(opts: any): Promise<void> {
   if (!testsDir) fail("--tests-dir (or AFS_TESTS_DIR) is required.");
 
   const root = path.resolve(opts.root);
+  const kind: string = opts.isolation ?? (opts.agent === "claude" ? "container" : "host-test");
+  let isolation: Isolation;
+  if (kind === "container") {
+    isolation = createContainerIsolation({
+      adminUrl: defaultAdminUrl(),
+      hostDbPort: opts.preflightHostDbPort ? Number(opts.preflightHostDbPort) : undefined,
+    });
+  } else if (kind === "host-test") {
+    // The host implementation does no isolation. A real agent must not run on it.
+    if (opts.agent === "claude") fail("--isolation host-test is for the stub agent only. A real agent needs --isolation container.");
+    isolation = hostTestIsolation;
+  } else fail(`Unknown --isolation "${kind}". Use container or host-test.`);
+
   let agent: AgentAdapter;
-  if (opts.agent === "claude") agent = new ClaudeAgent();
+  if (opts.agent === "claude") agent = new ClaudeAgent({ isolation });
   else if (opts.agent === "stub") {
     if (!opts.stubScript) fail("--agent stub needs --stub-script <file>");
     agent = new StubAgent(JSON.parse(fs.readFileSync(opts.stubScript, "utf-8")) as StubScript);
   } else fail(`Unknown --agent "${opts.agent}". Use claude or stub.`);
 
-  if (opts.agent === "claude") {
-    // The host implementation does no isolation. A real agent must not run on it.
-    fail("No isolation implementation is wired for a real agent yet. Run with --agent stub, or wire one from cli/src/isolation/.");
-  }
   const rec = await runAttempt({
     category: opts.category,
     tool: opts.tool,
@@ -61,6 +72,7 @@ export async function runAttemptCommand(opts: any): Promise<void> {
     maxResponses,
     wallClockMs: Math.round(wallMin * 60_000),
     agent,
+    isolation,
     starterDir: path.resolve(opts.starterDir ?? path.join(root, category.starterAppPath ?? "starter-app")),
     repoRoot: root,
     workRoot: path.resolve(workRoot),

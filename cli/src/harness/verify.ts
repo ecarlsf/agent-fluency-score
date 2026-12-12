@@ -141,7 +141,8 @@ class AppProcess {
       try { process.kill(-pid, "SIGKILL"); } catch { /* gone */ }
     }
     this.child = null;
-    await stopProcessesInside(this.o.workspace);
+    if (this.o.isolation.stopApp) await this.o.isolation.stopApp({ workspace: this.o.workspace, neutralId: this.o.neutralId });
+    else await stopProcessesInside(this.o.workspace);
   }
 }
 
@@ -171,15 +172,16 @@ export async function verify(o: VerifyOptions): Promise<VerifyOutcome> {
   try {
     // 1. stop leftover processes
     const t1 = Date.now();
-    const killed = await stopProcessesInside(o.workspace);
+    const killed = o.isolation.stopAgentProcesses
+      ? (await o.isolation.stopAgentProcesses({ workspace: o.workspace, neutralId: o.neutralId }), [])
+      : await stopProcessesInside(o.workspace);
     log("stop_processes", `stopped pids: ${killed.join(", ") || "(none)"}`);
     record({ name: "stop_processes", ok: true, exitCode: 0, timedOut: false, durationMs: Date.now() - t1 });
 
     // 2. fresh database
     const t2 = Date.now();
     try {
-      await o.isolation.dropDatabase({ neutralId: o.neutralId });
-      await o.isolation.createDatabase({ neutralId: o.neutralId });
+      await o.isolation.resetDatabase({ neutralId: o.neutralId });
       record({ name: "db_reset", ok: true, exitCode: 0, timedOut: false, durationMs: Date.now() - t2 });
     } catch (e: any) {
       record({ name: "db_reset", ok: false, exitCode: null, timedOut: false, durationMs: Date.now() - t2 });
@@ -257,7 +259,7 @@ export async function verify(o: VerifyOptions): Promise<VerifyOutcome> {
     return finish();
   } finally {
     if (app) await app.stop();
-    await stopProcessesInside(o.workspace);
+    if (!o.isolation.stopApp) await stopProcessesInside(o.workspace);
   }
 
   async function warm(manifest: Manifest, phase: string | undefined): Promise<void> {

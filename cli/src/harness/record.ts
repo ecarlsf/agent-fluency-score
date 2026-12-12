@@ -85,6 +85,8 @@ export interface AttemptRecord {
     preflightOk: boolean | null;
     /** Paths outside the workspace reported by the isolation layer. Recorded, never scored. */
     outsidePaths: string[] | null;
+    /** From the isolation layer's finish step: reasons to void (empty = none), its report, where the workspace was saved. */
+    checks: { voids: string[]; report: unknown; savedWorkspace: string | null; error?: string } | null;
   };
   /** Recorded after the attempt, never used to score it. */
   toolUse: {

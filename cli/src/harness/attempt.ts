@@ -143,12 +143,7 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
 
   fs.mkdirSync(o.workRoot, { recursive: true });
   assertWorkRootOutsideRepo(o.workRoot, o.repoRoot);
-  let preflightOk: boolean | null = null;
-  if (isolation.preflight) {
-    const pf = await isolation.preflight();
-    preflightOk = pf.ok;
-    if (!pf.ok) throw new Error(`Isolation pre-flight failed:\n- ${pf.problems.join("\n- ")}`);
-  }
+  const preflightOk: boolean | null = null;
 
   const attemptDir = path.join(o.runsRoot, o.category, o.tool, `task${o.taskId}`, `rep${o.rep}`);
   fs.mkdirSync(attemptDir, { recursive: true });
@@ -158,7 +153,8 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
   const neutralId = newNeutralId();
   let dbName = "";
   let dbUrl = "";
-  const workspace = path.join(fs.realpathSync(o.workRoot), neutralId, "app");
+  const realWorkRoot = fs.realpathSync(o.workRoot);
+  const workspace = isolation.workspacePath?.(realWorkRoot, neutralId) ?? path.join(realWorkRoot, neutralId, "app");
   const starterRel = path.relative(o.repoRoot, o.starterDir);
   const git = gitInfo(o.repoRoot, starterRel);
   const startedAt = new Date();
@@ -186,7 +182,7 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
       harnessDirty: git.harnessDirty,
     },
     workspace: { path: workspace, database: "", neutralId },
-    isolation: { name: isolation.name, testDefault: isolation.isTestDefault, preflightOk, outsidePaths: null },
+    isolation: { name: isolation.name, testDefault: isolation.isTestDefault, preflightOk, outsidePaths: null, checks: null },
     toolUse: null,
     startedAt: startedAt.toISOString(),
     endedAt: null,
@@ -285,6 +281,12 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
   };
 
   try {
+    if (isolation.preflight) {
+      const pf = await isolation.preflight();
+      rec.isolation.preflightOk = pf.ok;
+      save();
+      if (!pf.ok) throw new Error(`Isolation pre-flight failed:\n- ${pf.problems.join("\n- ")}`);
+    }
     rec.agent.cliVersion = await o.agent.version().catch(() => null);
     rec.environment.postgres = await isolation.databaseServerVersion();
     const handle = await isolation.createDatabase({ neutralId });
@@ -324,8 +326,12 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
         rec.outcome.recovered = "fail";
         let sessionId = first.sessionId;
         for (let cycle = 1; cycle <= MAX_RECOVERY_CYCLES; cycle++) {
-          let cleaned = isolation.cleanFailureOutput(v.failureOutput);
-          if (v.serverLogTail) cleaned += `\n\nEnd of the app's server log:\n${isolation.cleanFailureOutput(v.serverLogTail)}`;
+          const failed = v.verification.failedStep!;
+          const cleaned = isolation.cleanFailureOutput(v.failureOutput, {
+            kind: failed === "build" || failed === "db_setup" ? "build" : "test",
+            workspace,
+            serverLog: v.serverLogTail || undefined,
+          });
           const res = await invoke(recoveryPrompt(v.verification.failedStep!, cleaned), "recovery", sessionId);
           rec.outcome.cyclesUsed = cycle;
           const stop = stopReason(res);
@@ -367,9 +373,25 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
     try { rec.installedVersions = readInstalledVersions(workspace); } catch { /* workspace missing */ }
     try { rec.toolUse = checkToolUse(workspace, o.toolPackages ?? TOOL_PACKAGES[o.tool] ?? []); } catch { /* workspace missing */ }
     try { rec.isolation.outsidePaths = (await isolation.reportOutsidePaths?.({ workspace, neutralId })) ?? null; } catch { /* best effort */ }
-    try { await isolation.finishAttempt?.({ workspace, neutralId }); } catch { /* best effort */ }
+    try {
+      const fin = rec.isolation.preflightOk === false || !dbName ? undefined : await isolation.finishAttempt?.({
+        workspace, neutralId, attemptDir,
+        transcriptFiles: rec.invocations.map((i) => path.join(attemptDir, i.transcriptFile)),
+      });
+      if (fin) {
+        if (fin.outsidePaths) rec.isolation.outsidePaths = fin.outsidePaths;
+        rec.isolation.checks = { voids: fin.voids ?? [], report: fin.report ?? null, savedWorkspace: fin.savedWorkspace ?? null };
+      }
+    } catch (e: any) {
+      rec.isolation.checks = { voids: [], report: null, savedWorkspace: null, error: String(e?.message ?? e) };
+      rec.outcome.harnessError = true;
+      rec.outcome.passed = null;
+      rec.outcome.costToPass = null;
+      rec.harnessError = (rec.harnessError ?? "") + `\nisolation finish failed: ${e?.stack ?? e}`;
+      rec.outcome.endReason = "harness_error";
+    }
     if (!o.keepDatabase && dbName) { try { await isolation.dropDatabase({ neutralId }); } catch { /* best effort */ } }
-    if (o.removeWorkspace) { fs.rmSync(path.dirname(workspace), { recursive: true, force: true }); }
+    if (o.removeWorkspace && !rec.isolation.checks?.savedWorkspace) { fs.rmSync(path.dirname(workspace), { recursive: true, force: true }); }
     rec.endedAt = new Date().toISOString();
     rec.totals.attemptWallMs = Date.now() - startedAt.getTime();
     rec.status = "finished";

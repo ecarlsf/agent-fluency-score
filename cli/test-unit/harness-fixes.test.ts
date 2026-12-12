@@ -167,7 +167,7 @@ describe("recovery text, warm-up and harness errors", () => {
 
   test("a harness failure is recorded as harness_error, not as a fail", needsPg, async () => {
     const agent = new StubAgent({ invocations: [inv({ value: "42" })] });
-    const iso: Isolation = { ...hostTestIsolation, dropDatabase: async () => { throw new Error("cannot drop"); } };
+    const iso: Isolation = { ...hostTestIsolation, resetDatabase: async () => { throw new Error("cannot reset"); } };
     const o = base(agent, { tool: "fixture", taskId: 1, rep: 1, isolation: iso });
     try {
       const rec = await runAttempt(o);
@@ -237,18 +237,25 @@ describe("isolation interface", () => {
     } finally { o.cleanup(); }
   });
 
-  test("a failed pre-flight aborts before anything is created", async () => {
-    const o = base(new StubAgent({ invocations: [] }), { isolation: { ...hostTestIsolation, preflight: async () => ({ ok: false, problems: ["no container runtime"] }) } });
+  test("a failed pre-flight is recorded as harness_error; nothing is created and the agent never runs", async () => {
+    const agent = new StubAgent({ invocations: [inv({ value: "42" })] });
+    const o = base(agent, { isolation: { ...hostTestIsolation, preflight: async () => ({ ok: false, problems: ["no container runtime"] }) } });
     try {
-      await assert.rejects(runAttempt(o), /pre-flight failed[\s\S]*no container runtime/);
-      assert.deepEqual(fs.readdirSync(o.runsRoot), []);
+      const rec = await runAttempt(o);
+      assert.equal(rec.outcome.harnessError, true);
+      assert.equal(rec.outcome.endReason, "harness_error");
+      assert.equal(rec.isolation.preflightOk, false);
+      assert.match(rec.harnessError ?? "", /pre-flight failed[\s\S]*no container runtime/);
+      assert.equal(agent.prompts.length, 0);
+      assert.equal(rec.workspace.database, "");
+      assert.ok(!fs.existsSync(path.dirname(rec.workspace.path)));
     } finally { o.cleanup(); }
   });
 
   test("the attempt command refuses the host implementation for a real agent", () => {
     const r = spawnSync("npx", ["tsx", "src/index.ts", "attempt", "-c", "orm", "-t", "drizzle", "--task", "1", "--rep", "1",
-      "--model", "m", "--work-root", tmp("cw"), "--tests-dir", testsDir, "--agent", "claude"], { cwd: path.join(repoRoot, "cli"), encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"] });
+      "--model", "m", "--work-root", tmp("cw"), "--tests-dir", testsDir, "--agent", "claude", "--isolation", "host-test"], { cwd: path.join(repoRoot, "cli"), encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"] });
     assert.notEqual(r.status, 0);
-    assert.match(r.stderr, /No isolation implementation is wired/);
+    assert.match(r.stderr, /host-test is for the stub agent only/);
   });
 });

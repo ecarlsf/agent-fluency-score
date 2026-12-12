@@ -80,6 +80,8 @@ export class ClaudeAgent implements AgentAdapter {
         if (pid) { try { process.kill(-pid, sig); } catch { /* group already gone */ } }
       };
       const hardKill = () => {
+        // The agent may run inside a container: stop what is left in there too.
+        Promise.resolve(this.isolation.stopAgentProcesses?.({ workspace: req.cwd, neutralId })).catch(() => {});
         killGroup("SIGTERM");
         setTimeout(() => killGroup("SIGKILL"), 3000).unref();
       };

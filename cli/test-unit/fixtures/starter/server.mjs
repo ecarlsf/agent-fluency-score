@@ -14,4 +14,4 @@ http.createServer((req, res) => {
   if (url.pathname === "/set") { fs.writeFileSync("state.json", url.searchParams.get("x") ?? ""); return res.end("ok"); }
   if (url.pathname === "/state") return res.end(fs.existsSync("state.json") ? fs.readFileSync("state.json", "utf-8") : "none");
   res.end("hello");
-}).listen(port, "127.0.0.1");
+}).listen(port, "0.0.0.0");

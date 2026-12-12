@@ -79,7 +79,7 @@ runs/v2/<category>/<tool>/task<N>/rep<R>/
 
 ### `workspace`
 
-`path`: absolute workspace path. `database`: attempt database name, `db_<neutralId>` for the host test implementation (dropped at the end unless `--keep-database`). `neutralId`: the random id (10 hex characters).
+`path`: absolute workspace path as the harness first created it. With the container implementation the workspace is moved after the attempt; the new place is `isolation.checks.savedWorkspace`. `database`: attempt database name: `app_<8 hex>` for the container implementation, `db_<neutralId>` for the host test implementation; empty if the attempt stopped before creating one (dropped at the end unless `--keep-database`). `neutralId`: the random id (10 hex characters).
 
 The agent, `npm run db:setup`, `npm run build` and `npm run dev` all run with `TZ=UTC`. An isolation layer that runs them in a container must pass `TZ=UTC` through.
 
@@ -90,6 +90,7 @@ The agent, `npm run db:setup`, `npm run build` and `npm run dev` all run with `T
 | `isolation.name`, `isolation.testDefault` | Which implementation ran. `testDefault: true` is the host implementation, which does no isolation and is for the stub agent only. |
 | `isolation.preflightOk` | Result of the layer's pre-flight check, or null if it has none. A failed pre-flight stops the attempt before any file is written. |
 | `isolation.outsidePaths` | Paths outside the workspace reported by the isolation layer, or null if it reports none. Recorded, never scored. |
+| `isolation.checks` | From the isolation layer's finish step, or null: `voids` (reasons the isolation checks say to void the attempt; empty means none; the void script reads this), `report` (repository-address mentions, paths outside the workspace, removed symlinks, scrubbed configuration keys), `savedWorkspace` (where the workspace was moved), and `error` if the finish step itself failed (then `outcome.harnessError` is true). |
 | `toolUse.packages[]` | For each npm package that counts as the tool (`harness/toolcheck.ts`): `inDependencies` (in the workspace `package.json` `dependencies`) and `importedUnderSrc` (imported or required in a source file under `src/`). Recorded after the attempt, never used to score it. |
 
 ### `invocations[]`
