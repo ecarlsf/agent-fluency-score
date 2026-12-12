@@ -180,7 +180,7 @@ The base only.
 | T2.4 | 400 when: the body is not valid JSON or not an object; `title` is missing, empty, or not a string; `status` or `priority` is not an allowed value; `assigneeId` names no user. |
 | T2.5 | The created task is stored. It appears in B2 and B3 for its project, after a restart too, and B1's `taskCount` and B4's `totalTasks` and status count include it. |
 
-Not tested: a whitespace-only title; a `dueDate` that is not a valid date; which error wins when a request is wrong in two ways; an assignee from another organization; whether a numeric string such as `"37"` counts as a whole number for `assigneeId`.
+Not tested: a whitespace-only title; a `dueDate` that is not a valid date; which error wins when a request is wrong in two ways; an assignee from another organization; whether a numeric string such as `"37"` counts as a whole number for `assigneeId`; a body that is JSON `null` (valid JSON, and JavaScript reports its type as "object", so a route that crashes on it says nothing about the tool).
 
 The dashboard part of DESIGN's task 2 ("dashboard counts endpoint") is T2.5. B4 already exists in the starter and in the base. See §11.
 
