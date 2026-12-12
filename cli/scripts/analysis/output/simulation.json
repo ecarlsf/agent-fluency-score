@@ -1,0 +1,1344 @@
+{
+  "runsPerCell": 1000,
+  "seedBase": 9230000,
+  "bootstrapResamples": 10000,
+  "families": [
+    {
+      "name": "A",
+      "label": "non-pass 10%, comparators ×1.10 apart, task effects 0.7–1.4",
+      "nonPass": 0.1,
+      "spread": 1.1,
+      "taskEffect": [
+        0.7,
+        0.9,
+        1,
+        1.2,
+        1.4
+      ]
+    },
+    {
+      "name": "B",
+      "label": "no non-passes, comparators identical, no task effect",
+      "nonPass": 0,
+      "spread": 1,
+      "taskEffect": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "name": "C",
+      "label": "non-pass 20%, comparators ×1.25 apart, task effects 0.7–1.4",
+      "nonPass": 0.2,
+      "spread": 1.25,
+      "taskEffect": [
+        0.7,
+        0.9,
+        1,
+        1.2,
+        1.4
+      ]
+    }
+  ],
+  "cells": [
+    {
+      "family": "A",
+      "assumptions": {
+        "trueRatio": 1,
+        "sigma": 0.1,
+        "nonPass": 0.1,
+        "spread": 1.1,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230000,
+      "counts": {
+        "Large gap": 0,
+        "No large gap": 992,
+        "Inconclusive": 8
+      },
+      "allSignificant": 0,
+      "upperBelow": 992,
+      "medianHeadline": 0.9955695728741625
+    },
+    {
+      "family": "A",
+      "assumptions": {
+        "trueRatio": 1.25,
+        "sigma": 0.1,
+        "nonPass": 0.1,
+        "spread": 1.1,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230001,
+      "counts": {
+        "Large gap": 0,
+        "No large gap": 969,
+        "Inconclusive": 31
+      },
+      "allSignificant": 930,
+      "upperBelow": 969,
+      "medianHeadline": 1.24360679943663
+    },
+    {
+      "family": "A",
+      "assumptions": {
+        "trueRatio": 1.5,
+        "sigma": 0.1,
+        "nonPass": 0.1,
+        "spread": 1.1,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230002,
+      "counts": {
+        "Large gap": 450,
+        "No large gap": 7,
+        "Inconclusive": 543
+      },
+      "allSignificant": 999,
+      "upperBelow": 7,
+      "medianHeadline": 1.4921945629170532
+    },
+    {
+      "family": "A",
+      "assumptions": {
+        "trueRatio": 1.9,
+        "sigma": 0.1,
+        "nonPass": 0.1,
+        "spread": 1.1,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230003,
+      "counts": {
+        "Large gap": 999,
+        "No large gap": 0,
+        "Inconclusive": 1
+      },
+      "allSignificant": 999,
+      "upperBelow": 0,
+      "medianHeadline": 1.892368843245876
+    },
+    {
+      "family": "A",
+      "assumptions": {
+        "trueRatio": 1,
+        "sigma": 0.25,
+        "nonPass": 0.1,
+        "spread": 1.1,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230004,
+      "counts": {
+        "Large gap": 0,
+        "No large gap": 944,
+        "Inconclusive": 56
+      },
+      "allSignificant": 1,
+      "upperBelow": 944,
+      "medianHeadline": 0.9958385484555627
+    },
+    {
+      "family": "A",
+      "assumptions": {
+        "trueRatio": 1.25,
+        "sigma": 0.25,
+        "nonPass": 0.1,
+        "spread": 1.1,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230005,
+      "counts": {
+        "Large gap": 28,
+        "No large gap": 356,
+        "Inconclusive": 616
+      },
+      "allSignificant": 285,
+      "upperBelow": 356,
+      "medianHeadline": 1.2382942356442277
+    },
+    {
+      "family": "A",
+      "assumptions": {
+        "trueRatio": 1.5,
+        "sigma": 0.25,
+        "nonPass": 0.1,
+        "spread": 1.1,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230006,
+      "counts": {
+        "Large gap": 456,
+        "No large gap": 6,
+        "Inconclusive": 538
+      },
+      "allSignificant": 904,
+      "upperBelow": 6,
+      "medianHeadline": 1.4917492680995506
+    },
+    {
+      "family": "A",
+      "assumptions": {
+        "trueRatio": 1.9,
+        "sigma": 0.25,
+        "nonPass": 0.1,
+        "spread": 1.1,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230007,
+      "counts": {
+        "Large gap": 990,
+        "No large gap": 0,
+        "Inconclusive": 10
+      },
+      "allSignificant": 995,
+      "upperBelow": 0,
+      "medianHeadline": 1.8911913144709556
+    },
+    {
+      "family": "A",
+      "assumptions": {
+        "trueRatio": 1,
+        "sigma": 0.4,
+        "nonPass": 0.1,
+        "spread": 1.1,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230008,
+      "counts": {
+        "Large gap": 0,
+        "No large gap": 651,
+        "Inconclusive": 349
+      },
+      "allSignificant": 2,
+      "upperBelow": 651,
+      "medianHeadline": 0.992372321372429
+    },
+    {
+      "family": "A",
+      "assumptions": {
+        "trueRatio": 1.25,
+        "sigma": 0.4,
+        "nonPass": 0.1,
+        "spread": 1.1,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230009,
+      "counts": {
+        "Large gap": 61,
+        "No large gap": 106,
+        "Inconclusive": 833
+      },
+      "allSignificant": 126,
+      "upperBelow": 106,
+      "medianHeadline": 1.2520983731180453
+    },
+    {
+      "family": "A",
+      "assumptions": {
+        "trueRatio": 1.5,
+        "sigma": 0.4,
+        "nonPass": 0.1,
+        "spread": 1.1,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230010,
+      "counts": {
+        "Large gap": 352,
+        "No large gap": 8,
+        "Inconclusive": 640
+      },
+      "allSignificant": 533,
+      "upperBelow": 8,
+      "medianHeadline": 1.4947209135736217
+    },
+    {
+      "family": "A",
+      "assumptions": {
+        "trueRatio": 1.9,
+        "sigma": 0.4,
+        "nonPass": 0.1,
+        "spread": 1.1,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230011,
+      "counts": {
+        "Large gap": 886,
+        "No large gap": 0,
+        "Inconclusive": 114
+      },
+      "allSignificant": 930,
+      "upperBelow": 0,
+      "medianHeadline": 1.8814658886851034
+    },
+    {
+      "family": "A",
+      "assumptions": {
+        "trueRatio": 1,
+        "sigma": 0.55,
+        "nonPass": 0.1,
+        "spread": 1.1,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230012,
+      "counts": {
+        "Large gap": 2,
+        "No large gap": 332,
+        "Inconclusive": 666
+      },
+      "allSignificant": 4,
+      "upperBelow": 332,
+      "medianHeadline": 1.01902680547532
+    },
+    {
+      "family": "A",
+      "assumptions": {
+        "trueRatio": 1.25,
+        "sigma": 0.55,
+        "nonPass": 0.1,
+        "spread": 1.1,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230013,
+      "counts": {
+        "Large gap": 47,
+        "No large gap": 64,
+        "Inconclusive": 889
+      },
+      "allSignificant": 64,
+      "upperBelow": 64,
+      "medianHeadline": 1.2403156925280632
+    },
+    {
+      "family": "A",
+      "assumptions": {
+        "trueRatio": 1.5,
+        "sigma": 0.55,
+        "nonPass": 0.1,
+        "spread": 1.1,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230014,
+      "counts": {
+        "Large gap": 225,
+        "No large gap": 3,
+        "Inconclusive": 772
+      },
+      "allSignificant": 274,
+      "upperBelow": 3,
+      "medianHeadline": 1.5006997557727488
+    },
+    {
+      "family": "A",
+      "assumptions": {
+        "trueRatio": 1.9,
+        "sigma": 0.55,
+        "nonPass": 0.1,
+        "spread": 1.1,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230015,
+      "counts": {
+        "Large gap": 654,
+        "No large gap": 0,
+        "Inconclusive": 346
+      },
+      "allSignificant": 692,
+      "upperBelow": 0,
+      "medianHeadline": 1.9052134955180016
+    },
+    {
+      "family": "B",
+      "assumptions": {
+        "trueRatio": 1,
+        "sigma": 0.1,
+        "nonPass": 0,
+        "spread": 1,
+        "taskEffect": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230016,
+      "counts": {
+        "Large gap": 0,
+        "No large gap": 1000,
+        "Inconclusive": 0
+      },
+      "allSignificant": 4,
+      "upperBelow": 1000,
+      "medianHeadline": 1.0004828844422464
+    },
+    {
+      "family": "B",
+      "assumptions": {
+        "trueRatio": 1.25,
+        "sigma": 0.1,
+        "nonPass": 0,
+        "spread": 1,
+        "taskEffect": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230017,
+      "counts": {
+        "Large gap": 0,
+        "No large gap": 1000,
+        "Inconclusive": 0
+      },
+      "allSignificant": 1000,
+      "upperBelow": 1000,
+      "medianHeadline": 1.25021368174987
+    },
+    {
+      "family": "B",
+      "assumptions": {
+        "trueRatio": 1.5,
+        "sigma": 0.1,
+        "nonPass": 0,
+        "spread": 1,
+        "taskEffect": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230018,
+      "counts": {
+        "Large gap": 513,
+        "No large gap": 3,
+        "Inconclusive": 484
+      },
+      "allSignificant": 1000,
+      "upperBelow": 3,
+      "medianHeadline": 1.5017344795634975
+    },
+    {
+      "family": "B",
+      "assumptions": {
+        "trueRatio": 1.9,
+        "sigma": 0.1,
+        "nonPass": 0,
+        "spread": 1,
+        "taskEffect": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230019,
+      "counts": {
+        "Large gap": 1000,
+        "No large gap": 0,
+        "Inconclusive": 0
+      },
+      "allSignificant": 1000,
+      "upperBelow": 0,
+      "medianHeadline": 1.896281569646237
+    },
+    {
+      "family": "B",
+      "assumptions": {
+        "trueRatio": 1,
+        "sigma": 0.25,
+        "nonPass": 0,
+        "spread": 1,
+        "taskEffect": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230020,
+      "counts": {
+        "Large gap": 0,
+        "No large gap": 998,
+        "Inconclusive": 2
+      },
+      "allSignificant": 3,
+      "upperBelow": 998,
+      "medianHeadline": 1.0048929875276733
+    },
+    {
+      "family": "B",
+      "assumptions": {
+        "trueRatio": 1.25,
+        "sigma": 0.25,
+        "nonPass": 0,
+        "spread": 1,
+        "taskEffect": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230021,
+      "counts": {
+        "Large gap": 11,
+        "No large gap": 488,
+        "Inconclusive": 501
+      },
+      "allSignificant": 751,
+      "upperBelow": 488,
+      "medianHeadline": 1.2497555403267189
+    },
+    {
+      "family": "B",
+      "assumptions": {
+        "trueRatio": 1.5,
+        "sigma": 0.25,
+        "nonPass": 0,
+        "spread": 1,
+        "taskEffect": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230022,
+      "counts": {
+        "Large gap": 520,
+        "No large gap": 1,
+        "Inconclusive": 479
+      },
+      "allSignificant": 998,
+      "upperBelow": 1,
+      "medianHeadline": 1.5063977410135072
+    },
+    {
+      "family": "B",
+      "assumptions": {
+        "trueRatio": 1.9,
+        "sigma": 0.25,
+        "nonPass": 0,
+        "spread": 1,
+        "taskEffect": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230023,
+      "counts": {
+        "Large gap": 995,
+        "No large gap": 0,
+        "Inconclusive": 5
+      },
+      "allSignificant": 1000,
+      "upperBelow": 0,
+      "medianHeadline": 1.8907079019690842
+    },
+    {
+      "family": "B",
+      "assumptions": {
+        "trueRatio": 1,
+        "sigma": 0.4,
+        "nonPass": 0,
+        "spread": 1,
+        "taskEffect": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230024,
+      "counts": {
+        "Large gap": 0,
+        "No large gap": 843,
+        "Inconclusive": 157
+      },
+      "allSignificant": 1,
+      "upperBelow": 843,
+      "medianHeadline": 0.9939595536202586
+    },
+    {
+      "family": "B",
+      "assumptions": {
+        "trueRatio": 1.25,
+        "sigma": 0.4,
+        "nonPass": 0,
+        "spread": 1,
+        "taskEffect": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230025,
+      "counts": {
+        "Large gap": 63,
+        "No large gap": 169,
+        "Inconclusive": 768
+      },
+      "allSignificant": 290,
+      "upperBelow": 169,
+      "medianHeadline": 1.240102974013372
+    },
+    {
+      "family": "B",
+      "assumptions": {
+        "trueRatio": 1.5,
+        "sigma": 0.4,
+        "nonPass": 0,
+        "spread": 1,
+        "taskEffect": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230026,
+      "counts": {
+        "Large gap": 511,
+        "No large gap": 5,
+        "Inconclusive": 484
+      },
+      "allSignificant": 894,
+      "upperBelow": 5,
+      "medianHeadline": 1.5109019674619835
+    },
+    {
+      "family": "B",
+      "assumptions": {
+        "trueRatio": 1.9,
+        "sigma": 0.4,
+        "nonPass": 0,
+        "spread": 1,
+        "taskEffect": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230027,
+      "counts": {
+        "Large gap": 955,
+        "No large gap": 0,
+        "Inconclusive": 45
+      },
+      "allSignificant": 1000,
+      "upperBelow": 0,
+      "medianHeadline": 1.9100524790331193
+    },
+    {
+      "family": "B",
+      "assumptions": {
+        "trueRatio": 1,
+        "sigma": 0.55,
+        "nonPass": 0,
+        "spread": 1,
+        "taskEffect": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230028,
+      "counts": {
+        "Large gap": 2,
+        "No large gap": 476,
+        "Inconclusive": 522
+      },
+      "allSignificant": 6,
+      "upperBelow": 476,
+      "medianHeadline": 1.0067816915646346
+    },
+    {
+      "family": "B",
+      "assumptions": {
+        "trueRatio": 1.25,
+        "sigma": 0.55,
+        "nonPass": 0,
+        "spread": 1,
+        "taskEffect": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230029,
+      "counts": {
+        "Large gap": 74,
+        "No large gap": 77,
+        "Inconclusive": 849
+      },
+      "allSignificant": 118,
+      "upperBelow": 77,
+      "medianHeadline": 1.2496158665016828
+    },
+    {
+      "family": "B",
+      "assumptions": {
+        "trueRatio": 1.5,
+        "sigma": 0.55,
+        "nonPass": 0,
+        "spread": 1,
+        "taskEffect": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230030,
+      "counts": {
+        "Large gap": 420,
+        "No large gap": 3,
+        "Inconclusive": 577
+      },
+      "allSignificant": 579,
+      "upperBelow": 3,
+      "medianHeadline": 1.5224618145508613
+    },
+    {
+      "family": "B",
+      "assumptions": {
+        "trueRatio": 1.9,
+        "sigma": 0.55,
+        "nonPass": 0,
+        "spread": 1,
+        "taskEffect": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230031,
+      "counts": {
+        "Large gap": 876,
+        "No large gap": 0,
+        "Inconclusive": 124
+      },
+      "allSignificant": 948,
+      "upperBelow": 0,
+      "medianHeadline": 1.8915998810867745
+    },
+    {
+      "family": "C",
+      "assumptions": {
+        "trueRatio": 1,
+        "sigma": 0.1,
+        "nonPass": 0.2,
+        "spread": 1.25,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230032,
+      "counts": {
+        "Large gap": 0,
+        "No large gap": 825,
+        "Inconclusive": 175
+      },
+      "allSignificant": 0,
+      "upperBelow": 825,
+      "medianHeadline": 0.9565779537042032
+    },
+    {
+      "family": "C",
+      "assumptions": {
+        "trueRatio": 1.25,
+        "sigma": 0.1,
+        "nonPass": 0.2,
+        "spread": 1.25,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230033,
+      "counts": {
+        "Large gap": 1,
+        "No large gap": 739,
+        "Inconclusive": 260
+      },
+      "allSignificant": 44,
+      "upperBelow": 739,
+      "medianHeadline": 1.1932573920524239
+    },
+    {
+      "family": "C",
+      "assumptions": {
+        "trueRatio": 1.5,
+        "sigma": 0.1,
+        "nonPass": 0.2,
+        "spread": 1.25,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230034,
+      "counts": {
+        "Large gap": 214,
+        "No large gap": 30,
+        "Inconclusive": 756
+      },
+      "allSignificant": 906,
+      "upperBelow": 30,
+      "medianHeadline": 1.4333005780991972
+    },
+    {
+      "family": "C",
+      "assumptions": {
+        "trueRatio": 1.9,
+        "sigma": 0.1,
+        "nonPass": 0.2,
+        "spread": 1.25,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230035,
+      "counts": {
+        "Large gap": 953,
+        "No large gap": 0,
+        "Inconclusive": 47
+      },
+      "allSignificant": 954,
+      "upperBelow": 0,
+      "medianHeadline": 1.8083526405818895
+    },
+    {
+      "family": "C",
+      "assumptions": {
+        "trueRatio": 1,
+        "sigma": 0.25,
+        "nonPass": 0.2,
+        "spread": 1.25,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230036,
+      "counts": {
+        "Large gap": 0,
+        "No large gap": 681,
+        "Inconclusive": 319
+      },
+      "allSignificant": 0,
+      "upperBelow": 681,
+      "medianHeadline": 0.9775354578116477
+    },
+    {
+      "family": "C",
+      "assumptions": {
+        "trueRatio": 1.25,
+        "sigma": 0.25,
+        "nonPass": 0.2,
+        "spread": 1.25,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230037,
+      "counts": {
+        "Large gap": 17,
+        "No large gap": 224,
+        "Inconclusive": 759
+      },
+      "allSignificant": 30,
+      "upperBelow": 224,
+      "medianHeadline": 1.2064848862592898
+    },
+    {
+      "family": "C",
+      "assumptions": {
+        "trueRatio": 1.5,
+        "sigma": 0.25,
+        "nonPass": 0.2,
+        "spread": 1.25,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230038,
+      "counts": {
+        "Large gap": 244,
+        "No large gap": 6,
+        "Inconclusive": 750
+      },
+      "allSignificant": 413,
+      "upperBelow": 6,
+      "medianHeadline": 1.4709177481289721
+    },
+    {
+      "family": "C",
+      "assumptions": {
+        "trueRatio": 1.9,
+        "sigma": 0.25,
+        "nonPass": 0.2,
+        "spread": 1.25,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230039,
+      "counts": {
+        "Large gap": 850,
+        "No large gap": 0,
+        "Inconclusive": 150
+      },
+      "allSignificant": 871,
+      "upperBelow": 0,
+      "medianHeadline": 1.8536859865000825
+    },
+    {
+      "family": "C",
+      "assumptions": {
+        "trueRatio": 1,
+        "sigma": 0.4,
+        "nonPass": 0.2,
+        "spread": 1.25,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230040,
+      "counts": {
+        "Large gap": 0,
+        "No large gap": 393,
+        "Inconclusive": 607
+      },
+      "allSignificant": 0,
+      "upperBelow": 393,
+      "medianHeadline": 0.9861028339670808
+    },
+    {
+      "family": "C",
+      "assumptions": {
+        "trueRatio": 1.25,
+        "sigma": 0.4,
+        "nonPass": 0.2,
+        "spread": 1.25,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230041,
+      "counts": {
+        "Large gap": 26,
+        "No large gap": 85,
+        "Inconclusive": 889
+      },
+      "allSignificant": 31,
+      "upperBelow": 85,
+      "medianHeadline": 1.2348609859551338
+    },
+    {
+      "family": "C",
+      "assumptions": {
+        "trueRatio": 1.5,
+        "sigma": 0.4,
+        "nonPass": 0.2,
+        "spread": 1.25,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230042,
+      "counts": {
+        "Large gap": 136,
+        "No large gap": 6,
+        "Inconclusive": 858
+      },
+      "allSignificant": 166,
+      "upperBelow": 6,
+      "medianHeadline": 1.4699670219990564
+    },
+    {
+      "family": "C",
+      "assumptions": {
+        "trueRatio": 1.9,
+        "sigma": 0.4,
+        "nonPass": 0.2,
+        "spread": 1.25,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230043,
+      "counts": {
+        "Large gap": 566,
+        "No large gap": 0,
+        "Inconclusive": 434
+      },
+      "allSignificant": 583,
+      "upperBelow": 0,
+      "medianHeadline": 1.8714546164333634
+    },
+    {
+      "family": "C",
+      "assumptions": {
+        "trueRatio": 1,
+        "sigma": 0.55,
+        "nonPass": 0.2,
+        "spread": 1.25,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230044,
+      "counts": {
+        "Large gap": 1,
+        "No large gap": 210,
+        "Inconclusive": 789
+      },
+      "allSignificant": 1,
+      "upperBelow": 210,
+      "medianHeadline": 0.9838108412025518
+    },
+    {
+      "family": "C",
+      "assumptions": {
+        "trueRatio": 1.25,
+        "sigma": 0.55,
+        "nonPass": 0.2,
+        "spread": 1.25,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230045,
+      "counts": {
+        "Large gap": 19,
+        "No large gap": 36,
+        "Inconclusive": 945
+      },
+      "allSignificant": 21,
+      "upperBelow": 36,
+      "medianHeadline": 1.2402280394448302
+    },
+    {
+      "family": "C",
+      "assumptions": {
+        "trueRatio": 1.5,
+        "sigma": 0.55,
+        "nonPass": 0.2,
+        "spread": 1.25,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230046,
+      "counts": {
+        "Large gap": 93,
+        "No large gap": 6,
+        "Inconclusive": 901
+      },
+      "allSignificant": 107,
+      "upperBelow": 6,
+      "medianHeadline": 1.5082731139392895
+    },
+    {
+      "family": "C",
+      "assumptions": {
+        "trueRatio": 1.9,
+        "sigma": 0.55,
+        "nonPass": 0.2,
+        "spread": 1.25,
+        "taskEffect": [
+          0.7,
+          0.9,
+          1,
+          1.2,
+          1.4
+        ],
+        "baseCost": 1.5
+      },
+      "runs": 1000,
+      "seed": 9230047,
+      "counts": {
+        "Large gap": 312,
+        "No large gap": 0,
+        "Inconclusive": 688
+      },
+      "allSignificant": 324,
+      "upperBelow": 0,
+      "medianHeadline": 1.8596793240792981
+    }
+  ]
+}

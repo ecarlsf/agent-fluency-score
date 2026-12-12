@@ -174,4 +174,14 @@ Each is implemented as written here. The alternative is given so that it can be 
 
 ## Simulation
 
-See `cli/scripts/analysis/output/simulation.md`. The model, seeds and assumptions are written at its top.
+`cli/scripts/analysis/output/simulation.md` (every count in `simulation.json`). It runs the real `analyze` on 1,000 simulated studies per setting, with seeds fixed per setting. Each attempt never passes with a fixed probability (the same for every tool); otherwise its cost is lognormal with within-cell log-SD σ. Comparators sit at 1/spread, 1 and spread times a base cost; TypeORM at the true ratio times it.
+
+In the main family (10% non-passes, comparators 1.1 times apart, task effects 0.7 to 1.4):
+
+- True ratio 1.9: Inconclusive in 0.1%, 1.0% and 11.4% of studies at σ 0.10, 0.25 and 0.40; 34.6% at σ 0.55.
+- True ratio 1.5: Large gap in 45%, 46%, 35% and 23%; Inconclusive in the rest, almost all (No large gap below 1%).
+- True ratio 1.0: No large gap in 99.2%, 94.4%, 65.1% and 33.2%. A false Large gap in 0.0% to 0.2% of studies, across all three families.
+
+More non-passes and wider comparator spread (family C) make every verdict less decisive; none (family B) more decisive.
+
+These agree with the rough figures in `docs/DESIGN.md` §9 at low to moderate noise (σ up to about 0.40) and not at σ 0.55, where "inconclusive" at ratio 1.9 is about 1 in 3 and "no large gap" with no gap is about 3 in 10, below the quoted "4 to 9 in 10".
