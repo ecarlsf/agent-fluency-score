@@ -141,7 +141,7 @@ Every rule here is applied by a script that is frozen with the design. The opera
 **Voids.** An attempt is voided, by script, if any of these holds:
 
 - The result reports a rate-limit or service error.
-- An invocation ended in an error, or was killed, without reporting a result and without reaching a cap. The same applies if it reported no cost or no session to resume. The agent is not charged for failures that are not its own.
+- An invocation ended in an error, or was killed, without reporting a result and without reaching a cap. The same applies if it reported no cost or no session to resume. The agent is not charged for failures that are not its own. An invocation that completes and reports an error of its own, other than a rate-limit or service error, is not a void: the attempt is a non-pass.
 - The transcript shows more than 5 minutes with no event while an invocation is open.
 - Any invocation's per-model usage shows a main model other than the pinned one.
 - An isolation check fails (§7).
