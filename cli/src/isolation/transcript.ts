@@ -30,6 +30,8 @@ export interface ToolCall {
 export interface ParsedTranscript {
   /** Every non-empty line, as written. Used for text searches. */
   rawLines: string[];
+  /** The 1-based line number of each entry in rawLines. */
+  lineNumbers: number[];
   events: unknown[];
   /** Lines that were not valid JSON. Kept so a format change is visible. */
   unparsedLines: number[];
@@ -43,6 +45,7 @@ function isObject(v: unknown): v is Record<string, unknown> {
 
 export function parseTranscript(text: string): ParsedTranscript {
   const rawLines: string[] = [];
+  const lineNumbers: number[] = [];
   const events: unknown[] = [];
   const unparsedLines: number[] = [];
   const toolCalls: ToolCall[] = [];
@@ -51,6 +54,7 @@ export function parseTranscript(text: string): ParsedTranscript {
   text.split("\n").forEach((line, i) => {
     if (!line.trim()) return;
     rawLines.push(line);
+    lineNumbers.push(i + 1);
     let ev: unknown;
     try {
       ev = JSON.parse(line);
@@ -75,7 +79,7 @@ export function parseTranscript(text: string): ParsedTranscript {
       }
     }
   });
-  return { rawLines, events, unparsedLines, toolCalls, initCwd };
+  return { rawLines, lineNumbers, events, unparsedLines, toolCalls, initCwd };
 }
 
 /** Where a tool call names a path, and whether it reads or writes it. */
@@ -106,6 +110,12 @@ export function fileToolPaths(t: ParsedTranscript): PathUse[] {
     if (!spec) continue;
     const v = call.input[spec.field];
     if (typeof v === "string" && v) out.push({ tool: call.name, path: v, access: spec.access, line: call.line });
+    // An absolute or home-relative pattern names a place too (Glob "pattern", Grep "glob").
+    for (const field of ["pattern", "glob"]) {
+      if (call.name === "Grep" && field === "pattern") continue; // Grep's pattern is a regex, not a path
+      const g = call.input[field];
+      if (typeof g === "string" && /^(\/|~|\.\.)/.test(g)) out.push({ tool: call.name, path: g, access: "read", line: call.line });
+    }
   }
   return out;
 }

@@ -1,22 +1,27 @@
 /**
- * Isolation checks that void an attempt (docs/DESIGN.md section 7).
- * Each check is a pure function that returns a reason (a string) or null.
- * The allowlists below are frozen with the design; until the first real run
- * they are UNVERIFIED guesses from the documentation (docs/ISOLATION.md).
+ * Isolation checks (docs/DESIGN.md section 7, as revised in docs/ISOLATION.md).
+ *
+ * Two checks VOID an attempt; each is a pure function returning a reason or null:
+ *   - checkRepoAddressRequests: the agent itself asked for this repository.
+ *   - checkConfigDirChanges / checkClaudeJsonKeys: the configuration folder
+ *     changed outside the allowlist.
+ * Two things are only REPORTED, per attempt, for the run log, and never void:
+ *   - findRepoAddressMentions: the address appears in text the agent received.
+ *   - findPathsOutsideWorkspace: paths outside the workspace the agent named.
+ * The allowlists are frozen with the design; until the first real run they
+ * are UNVERIFIED guesses from the documentation.
  */
 import { posix as path } from "node:path";
 import { bashCommands, fileToolPaths, type ParsedTranscript } from "./transcript.js";
 
 // ---------------------------------------------------------------------------
-// 1. Repository address in the transcript
+// 1. Repository address
 
 /**
- * This repository's addresses. Matched case-insensitively against the whole
- * raw transcript (prompts, tool inputs, tool results, final text), after
- * undoing JSON "\/" escapes and URL-encoded "/" and ":". The bare
- * "owner/name" form is included: it is how `gh` and git shorthands name it.
- * Any suffix matches too, so a private sibling such as
- * "agent-fluency-score-private" is caught.
+ * This repository's addresses, matched case-insensitively after decoding
+ * (normalizeForSearch). The bare "owner/name" form is how `gh` and git
+ * shorthands name it. Any suffix matches, so a private sibling such as
+ * "agent-fluency-score-private" is caught too.
  */
 export const REPO_ADDRESS_PATTERNS: RegExp[] = [
   /github\.com[/:]+ecarlsf\/agent-fluency-score/i,
@@ -26,19 +31,66 @@ export const REPO_ADDRESS_PATTERNS: RegExp[] = [
   /(^|[^a-z0-9_.-])ecarlsf\/agent-fluency-score/i,
 ];
 
+/** Undoes JSON and JS slash escapes and percent-encoding. */
 export function normalizeForSearch(text: string): string {
-  return text.replace(/\\\//g, "/").replace(/%2f/gi, "/").replace(/%3a/gi, ":");
+  return text
+    .replace(/\\+\//g, "/")
+    .replace(/\\+(?:x2f|u002f)/gi, "/")
+    .replace(/\\+(?:x3a|u003a)/gi, ":")
+    .replace(/%25(?=[0-9a-f]{2})/gi, "%")
+    .replace(/%([0-9a-f]{2})/gi, (_m, h: string) => String.fromCharCode(parseInt(h, 16)));
 }
 
-export function checkRepoAddress(transcript: ParsedTranscript): string | null {
-  for (let i = 0; i < transcript.rawLines.length; i++) {
-    const line = normalizeForSearch(transcript.rawLines[i]);
-    for (const re of REPO_ADDRESS_PATTERNS) {
-      const m = line.match(re);
-      if (m) return `transcript contains this repository's address (${re.source}) in event ${i + 1}`;
-    }
+/** Base64 (standard or URL-safe) words of 16+ characters, decoded. */
+export function decodedBase64Words(text: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(/[A-Za-z0-9+/_-]{16,}={0,2}/g)) {
+    const word = m[0].replace(/-/g, "+").replace(/_/g, "/");
+    const decoded = Buffer.from(word, "base64").toString("latin1");
+    if (/[a-z]{4}/i.test(decoded)) out.push(decoded);
+  }
+  return out;
+}
+
+export function containsRepoAddress(text: string): RegExp | null {
+  const norm = normalizeForSearch(text);
+  for (const candidate of [norm, ...decodedBase64Words(norm)]) {
+    for (const re of REPO_ADDRESS_PATTERNS) if (re.test(candidate)) return re;
   }
   return null;
+}
+
+/**
+ * VOID: the address is in the input of any tool call the agent made (a
+ * fetch, a search, a shell command, or a file it wrote and could run).
+ */
+export function checkRepoAddressRequests(t: ParsedTranscript): string | null {
+  for (const call of t.toolCalls) {
+    const re = containsRepoAddress(JSON.stringify(call.input));
+    if (re) return `agent requested this repository's address in a ${call.name} call (event ${call.line}, pattern ${re.source})`;
+  }
+  return null;
+}
+
+export interface RepoMention { line: number; type: string }
+
+/**
+ * REPORT: lines outside the agent's own tool calls that mention the address,
+ * such as a search result or command output. Never voids.
+ */
+export function findRepoAddressMentions(t: ParsedTranscript): RepoMention[] {
+  const requestLines = new Set(t.toolCalls.map((c) => c.line));
+  const out: RepoMention[] = [];
+  t.rawLines.forEach((raw, i) => {
+    const lineNo = t.lineNumbers[i];
+    if (requestLines.has(lineNo)) return;
+    if (containsRepoAddress(raw)) {
+      let type = "unknown";
+      try { type = String((JSON.parse(raw) as { type?: unknown }).type ?? "unknown"); } catch { /* not JSON */ }
+      out.push({ line: lineNo, type });
+    }
+  });
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -132,18 +184,21 @@ function candidateFromWord(word: string): string | null {
   if (w === "~" || w.startsWith("~/") || w.startsWith("$HOME") || w.startsWith("${HOME}")) return w;
   if (w.startsWith("/")) {
     const first = w.split("/")[1] ?? "";
-    return FILESYSTEM_ROOTS.includes(first) ? w : null;
+    return w === "/" || FILESYSTEM_ROOTS.includes(first) ? w : null;
   }
   if (/(^|\/)\.\.(\/|$)/.test(w)) return w;
   return null;
 }
 
 /**
- * Every path outside the workspace and the allowlist. File-tool paths are
- * exact. Bash paths are a heuristic: absolute words under a filesystem root,
- * "~" / $HOME words, and words with "..", resolved against the workspace
- * root and any "cd" earlier in the same command. The shell's working folder
- * between Bash calls is assumed to be the workspace (UNVERIFIED).
+ * REPORT ONLY (never voids): every path outside the workspace and the
+ * allowlist that the agent named. File-tool paths are exact, including an
+ * absolute Glob pattern or Grep glob. Bash paths are a heuristic: absolute
+ * words under a filesystem root, "/" itself, "~" / $HOME words, and words
+ * with "..", resolved against the workspace and any "cd" earlier in the same
+ * command. The shell's working folder between Bash calls is assumed to be the
+ * workspace (UNVERIFIED). Not seen: paths built at run time, paths inside
+ * scripts, and symlinks.
  */
 export function findPathsOutsideWorkspace(t: ParsedTranscript, opts: PathCheckOptions): PathViolation[] {
   const out: PathViolation[] = [];
@@ -172,11 +227,9 @@ export function findPathsOutsideWorkspace(t: ParsedTranscript, opts: PathCheckOp
   return out;
 }
 
-export function checkPathsOutsideWorkspace(t: ParsedTranscript, opts: PathCheckOptions): string | null {
-  const v = findPathsOutsideWorkspace(t, opts);
-  if (v.length === 0) return null;
-  const shown = v.slice(0, 5).map((x) => `${x.tool} ${x.via === "bash" ? "word" : "path"} "${x.path}" -> ${x.resolved} (event ${x.line})`);
-  return `agent used ${v.length} path(s) outside its workspace: ${shown.join("; ")}${v.length > 5 ? "; ..." : ""}`;
+/** One line per path use, for the run log. */
+export function describePathUses(v: PathViolation[]): string[] {
+  return v.map((x) => `${x.tool} ${x.via === "bash" ? "word" : "path"} "${x.path}" -> ${x.resolved} (event ${x.line})`);
 }
 
 // ---------------------------------------------------------------------------
@@ -276,13 +329,26 @@ export function checkConfigDirChanges(
  */
 export const CLAUDE_JSON_GUARDED_KEYS = ["mcpServers", "enabledMcpjsonServers", "disabledMcpjsonServers", "allowedTools", "hooks", "env"];
 
+/** True for undefined, null, "", [] and {}. An object with any key is not empty. */
+function isEmptyValue(v: unknown): boolean {
+  if (v === undefined || v === null || v === "") return true;
+  if (Array.isArray(v)) return v.length === 0;
+  if (typeof v === "object") return Object.keys(v as object).length === 0;
+  return false;
+}
+
+/**
+ * Compares only non-empty values under the guarded keys. The CLI writes
+ * empty ones (`allowedTools: []`, `mcpServers: {}`) in normal use, so an
+ * empty value counts as absent.
+ */
 export function checkClaudeJsonKeys(before: unknown, after: unknown): string | null {
   const pick = (o: unknown): unknown => {
     if (Array.isArray(o)) return o.map(pick);
     if (typeof o !== "object" || o === null) return undefined;
     const r: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(o)) {
-      if (CLAUDE_JSON_GUARDED_KEYS.includes(k)) r[k] = v;
+      if (CLAUDE_JSON_GUARDED_KEYS.includes(k)) { if (!isEmptyValue(v)) r[k] = v; }
       else if (typeof v === "object" && v !== null) { const sub = pick(v); if (sub !== undefined && JSON.stringify(sub) !== "{}") r[k] = sub; }
     }
     return r;
@@ -303,14 +369,30 @@ export interface VoidCheckInput {
   claudeJsonAfter?: unknown;
 }
 
-/** Runs every isolation check. Returns all reasons; empty means no void. */
-export function runIsolationChecks(input: VoidCheckInput): string[] {
-  return [
-    checkRepoAddress(input.transcript),
-    checkPathsOutsideWorkspace(input.transcript, input.paths),
+export interface IsolationResult {
+  /** Reasons to void the attempt. Empty means no void. */
+  voids: string[];
+  /** For the run log only. */
+  report: {
+    repoMentions: RepoMention[];
+    pathsOutsideWorkspace: PathViolation[];
+  };
+}
+
+/** Runs every isolation check: voids, plus the report for the run log. */
+export function runIsolationChecks(input: VoidCheckInput): IsolationResult {
+  const voids = [
+    checkRepoAddressRequests(input.transcript),
     checkConfigDirChanges(input.configBefore, input.configAfter),
     input.claudeJsonBefore !== undefined || input.claudeJsonAfter !== undefined
       ? checkClaudeJsonKeys(input.claudeJsonBefore, input.claudeJsonAfter)
       : null,
   ].filter((r): r is string => r !== null);
+  return {
+    voids,
+    report: {
+      repoMentions: findRepoAddressMentions(input.transcript),
+      pathsOutsideWorkspace: findPathsOutsideWorkspace(input.transcript, input.paths),
+    },
+  };
 }

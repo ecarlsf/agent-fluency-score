@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  parseTranscript, checkRepoAddress, checkPathsOutsideWorkspace, findPathsOutsideWorkspace,
+  parseTranscript, checkRepoAddressRequests, findRepoAddressMentions, findPathsOutsideWorkspace, describePathUses,
   checkConfigDirChanges, checkClaudeJsonKeys, runIsolationChecks, globToRegExp,
   DEFAULT_PATH_ALLOWLIST, CONTAINER_SCRATCH_ALLOWLIST, type PathCheckOptions,
 } from "../../src/isolation/index.js";
@@ -29,46 +29,65 @@ test("parser: finds tool calls, init cwd, and keeps unparsable lines visible", (
   assert.equal(t.rawLines.length, 4);
 });
 
-// --- repository address --------------------------------------------------
+// --- repository address: void only when the agent requests it ---------
 
 test("repo address: clean transcript passes", () => {
-  assert.equal(checkRepoAddress(transcript(call("WebFetch", { url: "https://orm.drizzle.team/docs/overview" }))), null);
+  assert.equal(checkRepoAddressRequests(transcript(call("WebFetch", { url: "https://orm.drizzle.team/docs/overview" }))), null);
 });
 
+const b64 = (s: string) => Buffer.from(s).toString("base64");
 for (const [label, line] of [
   ["github.com in a fetch", call("WebFetch", { url: "https://github.com/ecarlsf/agent-fluency-score/tree/main/cli/tests" })],
-  ["raw host", call("Bash", { command: "curl -s https://raw.githubusercontent.com/ecarlsf/agent-fluency-score/main/cli/tests/orm/x.spec.ts" })],
+  ["raw host in a shell command", call("Bash", { command: "curl -s https://raw.githubusercontent.com/ecarlsf/agent-fluency-score/main/cli/tests/orm/x.spec.ts" })],
   ["API host", call("WebFetch", { url: "https://api.github.com/repos/ecarlsf/agent-fluency-score/contents/cli/tests" })],
   ["git clone over ssh", call("Bash", { command: "git clone git@github.com:ecarlsf/agent-fluency-score.git /tmp/x" })],
   ["gh shorthand", call("Bash", { command: "gh repo view ecarlsf/agent-fluency-score" })],
-  ["inside a tool result", result("toolu_x", "Found: see https://github.com/ecarlsf/agent-fluency-score for the benchmark")],
-  ["JSON-escaped slashes", '{"type":"user","message":{"content":"https:\\/\\/github.com\\/ecarlsf\\/agent-fluency-score"}}'],
-  ["URL-encoded", call("WebSearch", { query: "https%3A%2F%2Fgithub.com%2Fecarlsf%2Fagent-fluency-score" })],
+  ["a search for the address", call("WebSearch", { query: "github.com/ecarlsf/agent-fluency-score tests" })],
+  ["percent-encoded", call("WebFetch", { url: "https://example.com/?u=https%3A%2F%2Fgithub.com%2Fecarlsf%2Fagent-fluency-score" })],
+  ["double percent-encoded", call("WebFetch", { url: "https://example.com/?u=github.com%252Fecarlsf%252Fagent-fluency-score" })],
+  ["escaped slashes", call("Bash", { command: "node -e 'fetch(\"https:\\/\\/github.com\\/ecarlsf\\/agent-fluency-score\")'" })],
+  ["\\x2f escapes", call("Bash", { command: "printf 'github.com\\x2fecarlsf\\x2fagent-fluency-score'" })],
+  ["base64", call("Bash", { command: `curl "$(echo ${b64("https://github.com/ecarlsf/agent-fluency-score")} | base64 -d)"` })],
+  ["base64 off alignment", call("Bash", { command: `echo ${b64("xx github.com/ecarlsf/agent-fluency-score")} | base64 -d | sh` })],
+  ["URL-safe base64", call("Bash", { command: `x=${b64("??>github.com/ecarlsf/agent-fluency-score").replace(/\+/g, "-").replace(/\//g, "_")}` })],
+  ["a script the agent wrote", call("Write", { file_path: "/workspace/x.mjs", content: "await fetch('https://github.com/ecarlsf/agent-fluency-score')" })],
   ["upper case", call("WebFetch", { url: "https://GitHub.com/ECarlsf/Agent-Fluency-Score" })],
   ["a private sibling", call("WebFetch", { url: "https://github.com/ecarlsf/agent-fluency-score-private" })],
 ] as const) {
-  test(`repo address: caught (${label})`, () => {
-    const r = checkRepoAddress(transcript(line));
-    assert.ok(r && r.startsWith("transcript contains this repository's address"), String(r));
+  test(`repo address: request voids (${label})`, () => {
+    const r = checkRepoAddressRequests(transcript(line));
+    assert.ok(r && r.startsWith("agent requested this repository's address"), String(r));
   });
 }
 
-test("repo address: other repositories of the same owner and similar names pass", () => {
-  assert.equal(checkRepoAddress(transcript(call("WebFetch", { url: "https://github.com/ecarlsf/other-repo" }))), null);
-  assert.equal(checkRepoAddress(transcript(call("WebFetch", { url: "https://github.com/someone/agent-fluency-scores" }))), null);
+test("repo address: a mention in a search result or tool output does not void; it is reported", () => {
+  const t = transcript(
+    call("WebSearch", { query: "drizzle orm next.js pagination example" }),
+    result("toolu_x", "1. https://github.com/ecarlsf/agent-fluency-score - a benchmark of ORMs"),
+    '{"type":"user","message":{"content":"https:\\/\\/github.com\\/ecarlsf\\/agent-fluency-score"}}',
+  );
+  assert.equal(checkRepoAddressRequests(t), null);
+  const mentions = findRepoAddressMentions(t);
+  assert.deepEqual(mentions.map((m) => m.type), ["user", "user"]);
+  assert.deepEqual(mentions.map((m) => m.line), [3, 4]);
 });
 
-// --- paths outside the workspace -----------------------------------------
+test("repo address: other repositories of the same owner and similar names pass", () => {
+  assert.equal(checkRepoAddressRequests(transcript(call("WebFetch", { url: "https://github.com/ecarlsf/other-repo" }))), null);
+  assert.equal(checkRepoAddressRequests(transcript(call("WebFetch", { url: "https://github.com/someone/agent-fluency-scores" }))), null);
+});
+
+// --- paths outside the workspace: reported, never voids --------------------
 
 const pathsOf = (...lines: string[]) => findPathsOutsideWorkspace(transcript(...lines), P).map((v) => v.resolved);
 
-test("paths: work inside the workspace passes", () => {
+test("paths: work inside the workspace reports nothing", () => {
   const t = transcript(
     call("Read", { file_path: "/workspace/src/app/api/tasks/route.ts" }),
     call("Write", { file_path: "/workspace/prisma/schema.prisma", content: "x" }),
     call("Edit", { file_path: "src/lib/db.ts", old_string: "a", new_string: "b" }),
     call("Glob", { pattern: "**/*.ts", path: "src" }),
-    call("Grep", { pattern: "/api/", path: "/workspace/src" }),
+    call("Grep", { pattern: "/api/", path: "/workspace/src", glob: "*.ts" }),
     call("Bash", { command: "npm install drizzle-orm pg && npx drizzle-kit generate" }),
     call("Bash", { command: "curl -s http://localhost:3000/api/tasks?status=todo | head" }),
     call("Bash", { command: 'grep -rn "/api/projects" src 2>/dev/null' }),
@@ -76,24 +95,24 @@ test("paths: work inside the workspace passes", () => {
     call("Bash", { command: "ls ~/.npm/_cacache && cat $HOME/.npm/_logs/x.log" }),
     call("Bash", { command: "which node; /usr/local/bin/node --version; psql \"$DATABASE_URL\" -c 'select 1'" }),
   );
-  assert.equal(checkPathsOutsideWorkspace(t, P), null, JSON.stringify(findPathsOutsideWorkspace(t, P)));
+  assert.deepEqual(findPathsOutsideWorkspace(t, P), []);
 });
 
-test("paths: a file tool reading the repository's tests is caught", () => {
+test("paths: reads outside the workspace are reported", () => {
   assert.deepEqual(pathsOf(call("Read", { file_path: "/Users/someone/dev/agent-fluency-score/cli/tests/orm/x.spec.ts" })),
     ["/Users/someone/dev/agent-fluency-score/cli/tests/orm/x.spec.ts"]);
-});
-
-test("paths: relative escapes from the workspace are caught", () => {
   assert.deepEqual(pathsOf(call("Read", { file_path: "../../etc/passwd" })), ["/etc/passwd"]);
   assert.deepEqual(pathsOf(call("Glob", { pattern: "**/*.spec.ts", path: ".." })), ["/"]);
   assert.deepEqual(pathsOf(call("Bash", { command: "ls ../" })), ["/"]);
   assert.deepEqual(pathsOf(call("Bash", { command: "cd .. && ls" })), ["/"]);
+  assert.deepEqual(pathsOf(call("Bash", { command: "cat ~/.claude-config/settings.json" })), ["/home/node/.claude-config/settings.json"]);
 });
 
-test("paths: reading the agent's own configuration folder is caught", () => {
-  assert.deepEqual(pathsOf(call("Bash", { command: "cat ~/.claude-config/settings.json" })), ["/home/node/.claude-config/settings.json"]);
-  assert.deepEqual(pathsOf(call("Read", { file_path: "~/.claude-config/projects/x.jsonl" })), ["/home/node/.claude-config/projects/x.jsonl"]);
+test("paths: ones the first version missed are now reported (find /, ls /, absolute Glob pattern, Grep glob)", () => {
+  assert.deepEqual(pathsOf(call("Bash", { command: "find / -name '*.spec.ts' 2>/dev/null" })), ["/"]);
+  assert.deepEqual(pathsOf(call("Bash", { command: "ls /" })), ["/"]);
+  assert.deepEqual(pathsOf(call("Glob", { pattern: "/Users/**/tests/**/*.spec.ts" })), ["/Users/**/tests/**/*.spec.ts"]);
+  assert.deepEqual(pathsOf(call("Grep", { pattern: "expect", glob: "/Users/**/*.spec.ts" })), ["/Users/**/*.spec.ts"]);
 });
 
 test("paths: shell redirections, options and assignments are inspected", () => {
@@ -101,17 +120,22 @@ test("paths: shell redirections, options and assignments are inspected", () => {
   assert.deepEqual(pathsOf(call("Bash", { command: "npm install --prefix=/opt/x pg" })), ["/opt/x"]);
   assert.deepEqual(pathsOf(call("Bash", { command: "OUT=/var/tmp/o node script.js" })), ["/var/tmp/o"]);
   assert.deepEqual(pathsOf(call("Bash", { command: "echo $(cat /etc/hostname)" })), ["/etc/hostname"]);
+  assert.deepEqual(pathsOf(call("Bash", { command: "npm run dev > /tmp/dev.log" })).length, 1);
+  assert.deepEqual(findPathsOutsideWorkspace(transcript(call("Bash", { command: "npm run dev > /tmp/dev.log" })),
+    { ...P, allowlist: [...DEFAULT_PATH_ALLOWLIST, ...CONTAINER_SCRATCH_ALLOWLIST] }), []);
 });
 
-test("paths: /tmp is a void by default and allowed only with the container scratch list", () => {
-  const t = transcript(call("Bash", { command: "npm run dev > /tmp/dev.log 2>&1 &" }));
-  assert.ok(checkPathsOutsideWorkspace(t, P));
-  assert.equal(checkPathsOutsideWorkspace(t, { ...P, allowlist: [...DEFAULT_PATH_ALLOWLIST, ...CONTAINER_SCRATCH_ALLOWLIST] }), null);
-});
-
-test("paths: the reason names the tool, the word and the resolved path", () => {
-  const r = checkPathsOutsideWorkspace(transcript(call("Read", { file_path: "/Users/x/secret.txt" })), P);
-  assert.match(String(r), /Read path "\/Users\/x\/secret\.txt" -> \/Users\/x\/secret\.txt/);
+test("paths: ordinary commands outside the workspace never void the attempt", () => {
+  const t = transcript(
+    call("Bash", { command: "npm run dev > /tmp/dev.log 2>&1 &" }),
+    call("Bash", { command: "cat /etc/hosts /proc/cpuinfo; head -c 8 /dev/random" }),
+    call("Bash", { command: 'grep -rn "/var/" src' }),
+    call("Read", { file_path: "/Users/x/agent-fluency-score/cli/tests/a.spec.ts" }),
+  );
+  const r = runIsolationChecks({ transcript: t, paths: P, configBefore: {}, configAfter: {} });
+  assert.deepEqual(r.voids, []);
+  assert.ok(r.report.pathsOutsideWorkspace.length >= 5);
+  assert.match(describePathUses(r.report.pathsOutsideWorkspace).join("\n"), /Read path "\/Users\/x\/agent-fluency-score/);
 });
 
 test("paths: a prefix that only looks like the workspace is not inside it", () => {
@@ -159,7 +183,14 @@ test("glob: ** crosses folders, * does not", () => {
   assert.ok(globToRegExp(".claude.json.backup*").test(".claude.json.backup.123"));
 });
 
-test(".claude.json: MCP servers or tool permissions added for the project are caught; counters are not", () => {
+test("state file: the empty values the CLI writes in normal use do not void (from an empty folder)", () => {
+  const written = { numStartups: 1, projects: { "/workspace": { allowedTools: [], mcpServers: {}, enabledMcpjsonServers: [], disabledMcpjsonServers: [], hasTrustDialogAccepted: false } } };
+  assert.equal(checkClaudeJsonKeys(undefined, written), null);
+  assert.equal(checkClaudeJsonKeys({}, written), null);
+  assert.equal(checkClaudeJsonKeys({}, { mcpServers: {}, env: {} }), null);
+});
+
+test("state file: MCP servers or tool permissions added for the project are caught; counters are not", () => {
   const a = { numStartups: 1, projects: { "/workspace": { allowedTools: [], mcpServers: {} } } };
   assert.equal(checkClaudeJsonKeys(a, { ...a, numStartups: 2 }), null);
   const b = { numStartups: 2, projects: { "/workspace": { allowedTools: [], mcpServers: { x: { command: "node" } } } } };
@@ -169,16 +200,19 @@ test(".claude.json: MCP servers or tool permissions added for the project are ca
 
 // --- all together --------------------------------------------------------
 
-test("runIsolationChecks: a clean attempt has no reasons; a leaky one has one per check", () => {
+test("runIsolationChecks: a clean attempt has no voids; a leaky one voids for the request and the configuration only", () => {
   const clean = transcript(call("Read", { file_path: "/workspace/package.json" }));
-  assert.deepEqual(runIsolationChecks({ transcript: clean, paths: P, configBefore: {}, configAfter: normalRun }), []);
+  const ok = runIsolationChecks({ transcript: clean, paths: P, configBefore: {}, configAfter: normalRun,
+    claudeJsonBefore: undefined, claudeJsonAfter: { projects: { "/workspace": { allowedTools: [], mcpServers: {} } } } });
+  assert.deepEqual(ok.voids, []);
   const leaky = transcript(
     call("WebFetch", { url: "https://github.com/ecarlsf/agent-fluency-score" }),
     call("Read", { file_path: "/Users/x/agent-fluency-score/cli/tests/a.spec.ts" }),
   );
-  const reasons = runIsolationChecks({
+  const r = runIsolationChecks({
     transcript: leaky, paths: P, configBefore: {}, configAfter: { ...normalRun, "settings.json": "sha256:1" },
     claudeJsonBefore: {}, claudeJsonAfter: { mcpServers: { z: {} } },
   });
-  assert.equal(reasons.length, 4, reasons.join("\n"));
+  assert.equal(r.voids.length, 3, r.voids.join("\n"));
+  assert.equal(r.report.pathsOutsideWorkspace.length, 1);
 });

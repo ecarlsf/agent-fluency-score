@@ -1,27 +1,41 @@
 /**
  * Isolation for attempts: the interface the harness calls.
  * Design: docs/DESIGN.md section 7. Decisions and evidence: docs/ISOLATION.md.
- * Nothing here imports from the harness files.
+ * Nothing here imports from the harness files. Every `Command` is run by the
+ * harness as `spawn(cmd.command, cmd.args)`.
+ *
+ * Per study session:
+ *   0. cli/scripts/isolation/start-db.sh, then preflight({ adminUrl }) must return [].
  *
  * Per attempt, in order:
- *   1. attemptPaths(studyRoot, id); copy the starter app into paths.workspace.
- *   2. createAttemptDatabase(adminUrl, id); write connectionString(db, { host: DB_HOST_IN_NETWORK, port: 5432 })
- *      into the workspace's environment file.
- *   3. docker agentContainerArgs(...); docker listConfigArgs(...) must print nothing (clean configuration).
- *   4. For each invocation: docker agentExecArgs(...) with --output-format stream-json --verbose; save stdout
- *      to saved/<id>/transcripts/. Parse with parseTranscript.
- *   5. Verification: stop the agent's processes, resetAttemptDatabase, then appContainerArgs(...) for
- *      db:setup, build and dev; run the tests on the host against 127.0.0.1:<hostPort>.
- *      Send failures back through cleanFailureOutput(text, { kind, knownRoots: { [workspace]: "." } }).
- *   6. After the last invocation: docker copyConfigOutArgs(...) to saved/<id>/config; remove the container;
- *      moveWorkspaceToSaved(paths); snapshotDirectory(savedConfig); runIsolationChecks(...) with
- *      configBefore = {} (the image's folder is empty) and paths { workspaceRoot: CONTAINER_WORKSPACE,
- *      homeDir: CONTAINER_HOME }. Any reason voids the attempt.
- *   7. dropAttemptDatabase(adminUrl, db).
+ *   1. paths = attemptPaths(studyRoot, id); assertOutsideRepo(studyRoot, repoRoot);
+ *      copy the starter app into paths.workspace.
+ *   2. { db, connectionString } = await provisionAttemptDatabase(adminUrl); write
+ *      connectionString into the workspace's environment file; keep id -> db.database.
+ *   3. run startAgentContainer({ attemptId: id, workspaceHostPath: paths.workspace });
+ *      run listConfigCommand(id): it must print nothing (clean configuration).
+ *   4. each invocation: run wrapAgentCommand({ attemptId: id, agentArgs }) with
+ *      agentArgs including `-p ... --output-format stream-json --verbose`; save stdout
+ *      under paths.savedTranscripts. parseTranscript(stdout).
+ *   5. verification: run stopAgentProcesses(id); await resetAttemptDatabase(adminUrl, db);
+ *      run verificationCommand({ step: "setup" }), then "build", then "dev" (detached,
+ *      hostPort); run the tests on the host against http://127.0.0.1:<hostPort>;
+ *      on failure, send cleanFailureOutput(testOutput, { kind: "test",
+ *      knownRoots: { [paths.workspace]: "/workspace" }, serverLog: <tail of `docker logs`> }).
+ *      run removeContainerCommand(id, "app").
+ *   6. after the last invocation: run copyConfigOutCommand(id, paths.savedConfig);
+ *      run removeContainerCommand(id, "agent"); removeEscapingSymlinks(paths.workspace);
+ *      moveWorkspaceToSaved(paths);
+ *      result = runIsolationChecks({ transcript, paths: { workspaceRoot: CONTAINER_WORKSPACE,
+ *        homeDir: CONTAINER_HOME }, configBefore: {}, configAfter: snapshotDirectory(paths.savedConfig),
+ *        claudeJsonBefore: undefined, claudeJsonAfter: <parsed .claude.json or undefined> });
+ *      result.voids non-empty -> void; log result.report. Then scrubSavedConfig(paths.savedConfig).
+ *   7. await dropAttemptDatabase(adminUrl, db).
  */
 export {
   cleanFailureOutput, truncateHeadWeighted, replaceAbsolutePaths,
-  PATH_TOKEN, DEFAULT_MAX_LENGTH, DEFAULT_HEAD_SHARE,
+  PATH_TOKEN, TEST_FILE_TOKEN, SERVER_LOG_HEADER, DEFAULT_MAX_LENGTH, DEFAULT_HEAD_SHARE,
+  DEFAULT_SERVER_LOG_MAX_LENGTH, DEFAULT_KEEP_ROOTS,
   type CleanFailureOptions,
 } from "./clean-failure-output.js";
 
@@ -31,25 +45,33 @@ export {
 } from "./transcript.js";
 
 export {
-  runIsolationChecks, checkRepoAddress, checkPathsOutsideWorkspace, findPathsOutsideWorkspace,
+  runIsolationChecks, checkRepoAddressRequests, findRepoAddressMentions, containsRepoAddress,
+  normalizeForSearch, findPathsOutsideWorkspace, describePathUses,
   checkConfigDirChanges, checkClaudeJsonKeys, diffSnapshots, globToRegExp,
   REPO_ADDRESS_PATTERNS, DEFAULT_PATH_ALLOWLIST, PACKAGE_CACHE_ALLOWLIST, SYSTEM_ALLOWLIST,
   CONTAINER_SCRATCH_ALLOWLIST, CONFIG_ALLOWLIST, CONFIG_DENYLIST, CLAUDE_JSON_GUARDED_KEYS,
-  type VoidCheckInput, type PathCheckOptions, type PathViolation, type DirSnapshot, type ConfigChange,
+  type VoidCheckInput, type IsolationResult, type RepoMention, type PathCheckOptions, type PathViolation,
+  type DirSnapshot, type ConfigChange,
 } from "./void-checks.js";
 
 export {
-  createAttemptDatabase, resetAttemptDatabase, dropAttemptDatabase, ensureAgentGroupRole,
-  connectionString, attemptDbName, NAME_PREFIX, AGENT_GROUP_ROLE,
+  provisionAttemptDatabase, createAttemptDatabase, resetAttemptDatabase, dropAttemptDatabase,
+  ensureAgentGroupRole, connectionString, newAttemptDbName, NAME_PREFIX, NAME_PATTERN, AGENT_GROUP_ROLE,
   type AttemptDatabase, type ConnectionTarget,
 } from "./database.js";
 
 export {
-  attemptPaths, assertOutsideRepo, containerName, agentContainerArgs, agentExecArgs,
-  copyConfigOutArgs, listConfigArgs, appContainerArgs, findCredentials,
-  AGENT_IMAGE, ATTEMPT_NETWORK, DB_HOST_IN_NETWORK, CONTAINER_WORKSPACE, CONTAINER_HOME,
-  CONTAINER_CONFIG_DIR, CREDENTIAL_PATTERNS,
-  type AttemptPaths, type AgentExecOptions,
+  attemptPaths, assertOutsideRepo, containerName, startAgentContainer, wrapAgentCommand,
+  stopAgentProcesses, listConfigCommand, copyConfigOutCommand, removeContainerCommand,
+  verificationCommand, findCredentials,
+  AGENT_IMAGE, ATTEMPT_NETWORK, DB_HOST_IN_NETWORK, DB_PORT_IN_NETWORK, CONTAINER_WORKSPACE, CONTAINER_HOME,
+  CONTAINER_CONFIG_DIR, CONTAINER_LABEL, CREDENTIAL_PATTERNS,
+  type AttemptPaths, type Command, type VerificationStep,
 } from "./container.js";
 
-export { snapshotDirectory, moveWorkspaceToSaved } from "./snapshot.js";
+export {
+  snapshotDirectory, removeEscapingSymlinks, moveWorkspaceToSaved, scrubSavedConfig,
+  ACCOUNT_KEYS, ACCOUNT_FILES,
+} from "./snapshot.js";
+
+export { preflight, checkHostDatabaseUnreachable, checkDedicatedServerTimezone, HOST_ADDRESSES } from "./preflight.js";

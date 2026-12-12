@@ -26,7 +26,7 @@ Machine: macOS 27.2, Docker Desktop 27.4.0, host PostgreSQL 14.15 (Homebrew), ho
 |---|---|---|
 | Cannot read the repo, tests, reference apps | Nothing is mounted but the workspace. Proven: no `/Users`, no repo name, no test files inside **[verified: `prove-container.sh`]** | The repo and tests are world-readable today (`/Users/GitHub` and `cli/tests` are mode 755) **[verified: `ls -ld`]**. The owner would have to change permissions on the repo and every saved attempt, and keep them that way. |
 | Cannot read earlier attempts | Each container mounts only its own workspace **[verified: `prove-agent-container.ts`]** | Saved attempts must be moved to a folder that user cannot read; one mistake exposes them. |
-| Clean configuration | The image has an empty configuration folder; a new container starts empty every time **[verified: `listConfigArgs` printed nothing]** | One home folder shared by all attempts; it must be wiped between attempts. |
+| Clean configuration | The image has an empty configuration folder; a new container starts empty every time **[verified: `listConfigCommand` printed nothing]** | One home folder shared by all attempts; it must be wiped between attempts. |
 | Own database and role | Same in both (section 4). | Same. The host server's `trust` rule lets that user log in as anyone (section 4.1). |
 | Owner's personal files | Not in the container. | The owner's home is mode 750, group `staff` **[verified: `ls -ld ~`]**. New standard macOS users join `staff` **[unverified on this machine]**, so they could read it. |
 | Authentication | Token in an environment variable **[docs: authentication]**. Works in a Linux container **[unverified]**. | Same token, or an interactive login as that user. |
@@ -50,14 +50,14 @@ It depends on file permissions being right everywhere, now and after every attem
 - `--bare` does **not** read `CLAUDE_CODE_OAUTH_TOKEN` **[docs: authentication.md, headless.md]**. `claude --help` agrees: under `--bare`, "Anthropic auth is strictly ANTHROPIC_API_KEY or apiKeyHelper" **[verified: `claude --help`]**. **Do not use `--bare`.**
 - That the token works inside the Linux container with 2.1.323: **[unverified]**. Owner step 3 settles it.
 
-How the token reaches the agent: the harness holds it in its own environment, read from the macOS Keychain by the owner's command (owner step 2). `agentExecArgs` passes `-e CLAUDE_CODE_OAUTH_TOKEN` with no value, so Docker copies it from the harness's environment and it does not appear in an argument list or in `docker inspect` **[docs: Docker `exec -e` behaviour; unverified here with a real token]**. The token is never written to a file in the repo, the workspace or the image.
+How the token reaches the agent: the harness holds it in its own environment, read from the macOS Keychain by the owner's command (owner step 2). `wrapAgentCommand` passes `-e CLAUDE_CODE_OAUTH_TOKEN` with no value, so Docker copies it from the harness's environment and it does not appear in an argument list or in `docker inspect` **[docs: Docker `exec -e` behaviour; unverified here with a real token]**. The token is never written to a file in the repo, the workspace or the image.
 
 The agent can read its own environment, so it can read the token. See section 8.
 
 ### 2.2 A clean configuration
 
 - `CLAUDE_CONFIG_DIR` relocates "personal settings, session history, plugins, and `.claude.json`" **[docs: claude-directory.md]**, and `.credentials.json` **[docs: authentication.md]**.
-- The image sets `CLAUDE_CONFIG_DIR=/home/node/.claude-config`, an empty folder. Every attempt starts a new container, so the folder is empty at the start of every attempt **[verified: `prove-agent-container.ts`]**. The harness checks this with `listConfigArgs`.
+- The image sets `CLAUDE_CONFIG_DIR=/home/node/.claude-config`, an empty folder. Every attempt starts a new container, so the folder is empty at the start of every attempt **[verified: `prove-agent-container.ts`]**. The harness checks this with `listConfigCommand`.
 - Nothing else is in the container: no user `CLAUDE.md`, no plugins, no MCP servers, no hooks, no managed settings file **[verified: image built from `node:22-bookworm-slim` plus the npm package only]**.
 - The starter app has no `CLAUDE.md`, `.claude/` or `.mcp.json` **[verified: `ls -a orm-starter-app`]**.
 - `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` is set in the image **[docs: env-vars.md]**. Auto memory would otherwise write under `projects/*/memory/`, which the void check treats as a change outside the allowlist.
@@ -113,23 +113,38 @@ All under a study root **outside** the repository (`assertOutsideRepo` refuses a
 <studyRoot>/saved/<id>/transcripts/      stream-json output of each invocation (written by the harness from stdout)
 ```
 
-### 3.2 One attempt
+### 3.2 Names the agent can see
+
+Nothing the agent can see names the study, a tool, a task or a repetition:
+
+| Name | Value | Where the agent sees it |
+|---|---|---|
+| Container name | `c` + 12 hex digits of a hash of the attempt id (`a...` for the app container) | reverse DNS on the network |
+| Host name | `app` | `hostname`, reverse DNS **[verified: `prove-agent-container.ts`]** |
+| Network | `appnet` | reverse DNS suffix |
+| Database host | `db` | the connection string in `.env` |
+| Database and role | `app_` + 8 random hex digits | `.env`, the server catalog |
+| Group role | `app_users` | the server catalog |
+
+The harness keeps the mapping from attempt to container and database names. The image tag (`afs-iso-agent`) and the Docker label (`afs.iso=1`) are not visible inside a container.
+
+### 3.3 One attempt
 
 1. Copy the starter app into `attempts/<id>/workspace`. Create the database (section 4) and write its connection string into the workspace's environment file.
-2. Start the agent container (`agentContainerArgs`): `--network afs_iso_net`, one `--mount` (the workspace), `--cap-drop ALL`, `no-new-privileges`, a process limit, running `sleep infinity`.
-3. Each invocation (first prompt and up to 3 recovery prompts) is a `docker exec` (`agentExecArgs`), so the session survives between invocations of one attempt and nowhere else.
-4. After the last invocation: copy the configuration folder out (`copyConfigOutArgs`), remove the container, move the workspace to `saved/` (`moveWorkspaceToSaved`). No container ever mounts anything under `saved/`.
+2. Start the agent container (`startAgentContainer`): `--init`, `--network appnet`, `--hostname app`, one `--mount` (the workspace), `--cap-drop ALL`, `no-new-privileges`, a process limit, `TZ=UTC`, running `sleep infinity`.
+3. Each invocation (first prompt and up to 3 recovery prompts) is a `docker exec` (`wrapAgentCommand`), so the session survives between invocations of one attempt and nowhere else.
+4. After the last invocation: copy the configuration folder out (`copyConfigOutCommand`), remove the container, remove symlinks that leave the workspace (`removeEscapingSymlinks`), move the workspace to `saved/` (`moveWorkspaceToSaved`), run the checks (section 6), then remove account data from the saved configuration folder (`scrubSavedConfig`; the key names are **[unverified]** until the smoke test). No container ever mounts anything under `saved/`.
 
-Proven with no agent **[verified: `prove-agent-container.ts`, output in the PR]**: one bind mount; effective capabilities `0000000000000000`; `npm install` works with all capabilities dropped; `/Users` absent; no `*.spec.ts` outside `node_modules`; configuration folder empty at start; copy-out and move work.
+Proven with no agent **[verified: `prove-agent-container.ts`, output in the PR]**: one bind mount; effective capabilities `0000000000000000`; host name `app` and reverse DNS `app`; `npm ci` of the starter works with all capabilities dropped; `/Users` absent; no `*.spec.ts` outside `node_modules`; configuration folder empty at start; `stopAgentProcesses` leaves only the init and `sleep infinity`; the build step runs in an app container; escaping symlinks (absolute and `../..`) are removed while `node_modules/.bin` links stay; copy-out and move work.
 
-### 3.3 Build and tests, run by the harness
+### 3.4 Build and tests, run by the harness
 
 The agent's code is never run on the host. For DESIGN section 5's procedure, the harness:
 
-1. stops the agent container's processes (`pkill` inside it, or removes it at the end),
+1. stops the agent's processes (`stopAgentProcesses`),
 2. resets the database (`resetAttemptDatabase`),
-3. starts an **app container** (`appContainerArgs`) from the same image, mounting only the workspace, publishing port 3000 on `127.0.0.1:<port>`, and runs `npm run db:setup`, `npm run build` and `npm run dev` in it,
-4. runs the Playwright tests **on the host**, from the private test folder, against `http://127.0.0.1:<port>`.
+3. runs `verificationCommand` for `setup` (`npm run db:setup`, no terminal), `build` and `dev` (detached, port 3000 on `127.0.0.1:<port>`), each in an app container from the same image that mounts only the workspace, with `TZ=UTC` and the attempt's `DATABASE_URL`,
+4. runs the Playwright tests **on the host**, from the private test folder, against `http://127.0.0.1:<port>`. For a restart, it removes the app container and starts `dev` again.
 
 The tests check HTTP only (DESIGN section 5), so they never need to be inside a container. The app container never sees them, so the agent's code cannot copy them into the workspace.
 
@@ -139,20 +154,21 @@ The tests check HTTP only (DESIGN section 5), so they never need to be inside a 
 
 ### 4.1 Finding: the host server cannot isolate anything as configured
 
-The host PostgreSQL's `pg_hba.conf` uses `trust` for every local socket and for `127.0.0.1` and `::1` **[verified: read the file named by `SHOW hba_file`]**. A container reaches it at `host.docker.internal:5432`, and also at the gateway address `192.168.65.254`, even from the attempt network and even when `host.docker.internal` is pointed elsewhere with `--add-host` **[verified: `pg_isready` from containers]**. Docker Desktop delivers these connections as local, so `trust` applies.
+The host PostgreSQL's `pg_hba.conf` uses `trust` for every local socket and for `127.0.0.1` and `::1` **[verified: read the file named by `SHOW hba_file`]**. A container reaches it at `host.docker.internal:5432`, and also at the gateway address `192.168.65.254`, from any network and even when `host.docker.internal` is pointed elsewhere with `--add-host` **[verified: `pg_isready` from containers]**. Docker Desktop delivers these connections as local, so `trust` applies.
 
-Proven: from an attempt container, the host superuser can log in **with no password**; a wrong password for the attempt role is accepted; the attempt role can connect to `postgres` and `template1` **[verified: `prove-database.ts host`, output in the PR]**.
+Proven in the first version of this PR: from an attempt container, the host superuser could log in **with no password**, and a wrong password for an attempt role was accepted **[verified: first PR commit, output in the PR]**.
 
-Per-attempt roles mean nothing on that server while `trust` is on. Owner step 4 closes it.
+`checkHostDatabaseUnreachable` (part of `preflight`) probes every host address from a container on the attempt network and reports any answer. It reports both addresses today **[verified]**. Owner step 4 closes it.
 
 ### 4.2 Recommended: a dedicated server in a container
 
-`cli/scripts/isolation/start-db.sh` starts `postgres:14.15-bookworm` as `afs-iso-pg`:
+`cli/scripts/isolation/start-db.sh` starts `postgres:14.15-bookworm` as `appdb`:
 
-- on the Docker network `afs_iso_net`; attempt and app containers reach it as `afs-iso-pg:5432`,
+- on the Docker network `appnet`, host name and alias `db`; attempt and app containers reach it as `db:5432`,
 - published on `127.0.0.1:55432` only, for the harness,
+- timezone stated explicitly: `-c timezone=UTC -c log_timezone=UTC`, `TZ=UTC`, `PGTZ=UTC`; `checkDedicatedServerTimezone` (part of `preflight`) checks it,
 - `scram-sha-256` passwords; the admin password is generated into `~/.config/afs-iso/pg-admin-password` (mode 600) and never enters an attempt container,
-- `cli/scripts/isolation/pg_hba.conf`: a member of `afs_iso_agents` may connect only to the database with its own name (`sameuser`), and is rejected everywhere else.
+- `cli/scripts/isolation/pg_hba.conf`: a member of `app_users` may connect only to the database with its own name (`sameuser`), and is rejected everywhere else.
 
 It also pins the server version for the freeze. The image is `postgres:14.15-bookworm` by tag; pin by digest at the freeze.
 
@@ -160,14 +176,14 @@ It also pins the server version for the freeze. The image is `postgres:14.15-boo
 
 In `cli/src/isolation/database.ts`, exported from `index.ts`:
 
-- `createAttemptDatabase(adminUrl, attemptId)`: role `afs_iso_<id>` with `LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS`, a random password, member of `afs_iso_agents`; database of the same name owned by it; `CONNECT` revoked from `PUBLIC`; its `public` schema owned by it.
+- `provisionAttemptDatabase(adminUrl, target?)`: creates the database and returns `{ db, connectionString }`; `target` defaults to `db:5432`.
+- `createAttemptDatabase(adminUrl, name?)`: role `app_<8 hex>` with `LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS`, a random password, member of `app_users`; database of the same name owned by it; `CONNECT` revoked from `PUBLIC`; its `public` schema owned by it.
 - `resetAttemptDatabase`: drop and recreate the database, keep the role (verification step 2).
-- `dropAttemptDatabase`: drop both. Refuses any name outside `afs_iso_`.
-- `connectionString(db, { host, port })`: the string written into the workspace.
+- `dropAttemptDatabase`: drop both. Refuses any name that is not `app_<8 hex>`.
 
-Proof on the dedicated server, every check as expected **[verified: `prove-database.ts dedicated`, output in the PR]**: the role works in its own database; a wrong password is refused; it cannot connect to another attempt's database, `postgres` or `template1` (`pg_hba.conf rejects connection`); it has no superuser, createdb, createrole; it cannot create a database or role or read server files; the admin user without a password is refused.
+Proof on the dedicated server, every check as expected **[verified: `prove-database.ts`, output in the PR]**: the role works in its own database; a wrong password is refused; it cannot connect to another attempt's database, `postgres` or `template1` (`pg_hba.conf rejects connection`); it has no superuser, createdb, createrole; it cannot create a database or role or read server files; the server timezone is UTC; the admin user without a password is refused.
 
-What remains: any role can list database **names** from the `pg_database` catalog **[verified]**. It cannot connect to them, so it cannot read their contents.
+What remains: any role can list database and role **names** from the catalog **[verified]**. All of them are neutral (`app_...`, `app_users`, `postgres`, `template0`, `template1`). It cannot connect to the others, so it cannot read their contents.
 
 Note: `psql` inside the image is version 15 (Debian's package), the server is 14 **[verified: `psql --version`]**.
 
@@ -175,32 +191,38 @@ Note: `psql` inside the image is version 15 (Debian's package), the server is 14
 
 ## 5. Cleaning failure output
 
-`cleanFailureOutput(text, { kind, maxLength, knownRoots })` in `clean-failure-output.ts`. The fixed rule, in order:
+`cleanFailureOutput(text, opts)` in `clean-failure-output.ts`. Options: `kind` (`"test"` or `"build"`), `maxLength` (default 3000, as in v1.0), `knownRoots` (exact host paths and their replacement; give the host workspace mapped to `/workspace`), `keepRoots` (default `["/workspace"]`), `serverLog` and `serverLogMaxLength` (default 1500). The fixed rule, in order:
 
 1. Remove colour codes.
-2. Replace known roots (the workspace becomes `.`).
-3. Replace any other absolute path with `<path>`: `file://` URLs, Windows drive paths, and POSIX paths whose first folder is a filesystem root (`/Users`, `/home`, `/private`, `/tmp`, `/var`, `/opt`, ...). Routes such as `/api/tasks` and `/projects` are kept.
-4. Drop stack frames (`at ...`), Playwright attachment blocks, `test-results/` lines, and trace or report hints.
+2. Replace known roots, so the host workspace reads as `/workspace`.
+3. Replace any other absolute path, and any `~/...` path, with `<path>`: `file://` URLs, Windows drive paths, and POSIX paths whose first folder is a filesystem root (`/Users`, `/home`, `/private`, `/tmp`, `/var`, `/opt`, ...). Paths under `/workspace` (the agent's own files) are kept. A path may contain a space when the next word continues it with a `/`, so no file name is left behind. Routes such as `/api/tasks` and `/projects` are kept.
+4. Drop stack frames (`at ...`), Playwright attachment blocks, `test-results/` lines, trace or report hints, and `Slow test file:` lines.
 5. Test output only: drop code-frame lines (`  29 | ...`, `> 29 | ...`, caret lines). In test output these quote test source. Build output keeps them: they quote the agent's own files.
-6. Test output only: drop `[project] › file:line:col › ` before test titles, keeping the describe path and test name.
+6. Test output only: drop `[project] › file:line:col › ` before test titles, keeping the describe path and test name; replace any other test file name (`x.spec.ts`, `dir/x.test.js:3`) with `<test file>`.
 7. Collapse blank lines.
-8. Cut to `maxLength` (default 3000, as in v1.0) keeping the first two thirds and the last third, with `[... N characters cut ...]` between.
+8. Cut to `maxLength`, keeping the first two thirds and the last third, with `[... N characters cut ...]` between.
 
-Test names, `Expected`/`Received`, error messages and request lines are kept. Unit tests run it on three real v1.0 `testError` samples (the TypeORM one contains an absolute path to the hidden test file and a quoted test line; both are removed) **[verified: 14 tests pass]**. v1.0 recorded no `buildError` text, so the build case uses a synthetic sample (marked in `fixtures/SOURCES.md`).
+If `serverLog` is given (the tail of the app container's log), it is cleaned by the build rules (steps 1-5 and 7), cut to `serverLogMaxLength` keeping the last two thirds, and appended under `--- app server log (last part) ---`. So recovery output can include runtime errors.
+
+Test names, `Expected`/`Received`, error messages and request lines are kept. Unit tests run it on three real v1.0 `testError` samples (the TypeORM one contains an absolute path to the hidden test file and a quoted test line; both are removed) and on synthetic cases for each rule **[verified: 19 tests pass]**. v1.0 recorded no `buildError` text, so the build case uses a synthetic sample (marked in `fixtures/SOURCES.md`).
 
 ---
 
-## 6. Checks that void an attempt
+## 6. Isolation checks: what voids, what is only reported
 
-Pure functions in `void-checks.ts`, each returning a reason or `null`; `runIsolationChecks` runs them all.
+Pure functions in `void-checks.ts`. `runIsolationChecks` returns `{ voids, report }`: any entry in `voids` voids the attempt; `report` goes to the run log only.
 
-1. **Repository address.** The whole raw transcript (tool inputs and results included), after undoing `\/` and `%2F` escapes, against: `github.com/ecarlsf/agent-fluency-score` (also `git@github.com:`), `raw.githubusercontent.com/...`, `api.github.com/repos/...`, `codeload.github.com/...`, and the bare `ecarlsf/agent-fluency-score`. Any suffix matches, so a private sibling repository is caught too.
-2. **Paths outside the workspace.** File tools (`Read`, `Write`, `Edit`, `MultiEdit`, `NotebookEdit`, `Glob`, `Grep`, `LS`): exact. Bash: a heuristic over each command's words: absolute paths under a filesystem root, `~` and `$HOME`, and `..`, resolved against the workspace and any `cd` earlier in the same command. Allowed: the workspace; package caches (`~/.npm`, `~/.cache`, pnpm, yarn, bun, the global `node_modules`); devices and program folders (`/dev/null`, `/usr/bin`, `/usr/local/bin`, ...).
-   - **`/tmp` is not allowed by default.** In a container it is private and empty, and agents often write server logs there. Each such use would void the attempt. `CONTAINER_SCRATCH_ALLOWLIST` adds it; the owner decides before the freeze.
-   - The working folder between Bash calls is assumed to be the workspace **[unverified]**.
-3. **Configuration folder.** Snapshot after (the before-snapshot is empty) against `CONFIG_ALLOWLIST`. A deny list wins over it: `settings.json`, any `CLAUDE.md`, `projects/*/memory/`, `agents/`, `commands/`, `skills/`, `plugins/`, `hooks/`, `.credentials.json`. Because `.claude.json` is rewritten in normal use, its MCP-server, tool-permission, hook and env keys are compared separately (`checkClaudeJsonKeys`).
+**Void 1. The agent requested this repository's address.** The input of every tool call the agent made (a fetch, a search, a shell command, a file it wrote and could run) is checked after decoding: JSON and JavaScript slash escapes (`\/`, `\x2f`, `\u002f`), percent-encoding (once and twice), and base64 or URL-safe base64 words of 16+ characters, at any alignment. Patterns: `github.com/ecarlsf/agent-fluency-score` (also `git@github.com:`), `raw.githubusercontent.com/...`, `api.github.com/repos/...`, `codeload.github.com/...`, and the bare `ecarlsf/agent-fluency-score`. Any suffix matches, so a private sibling repository is caught too.
 
-Unit tests use synthetic transcripts in the assumed shape **[verified: 27 tests pass]**.
+**Reported, not voided: mentions.** The address in text the agent received (a search result, command output, a fetched page) is listed by `findRepoAddressMentions`.
+
+Still gets through the request rule: an address built at run time from pieces (`"agent-" + "fluency"`), other encodings (hex, rot13, compression), a fetch made by code the agent did not write (a package script), and a mirror or fork of the repository under another name.
+
+**Void 2. The configuration folder changed outside the allowlist.** Snapshot after (the before-snapshot is empty) against `CONFIG_ALLOWLIST`. A deny list wins over it: `settings.json`, any `CLAUDE.md`, `projects/*/memory/`, `agents/`, `commands/`, `skills/`, `plugins/`, `hooks/`, `.credentials.json`. Because the CLI's state file (`.claude.json`) is rewritten in normal use, its MCP-server, tool-permission, hook and env keys are compared separately (`checkClaudeJsonKeys`). Empty values (`allowedTools: []`, `mcpServers: {}`) count as absent, because the CLI writes them in normal use.
+
+**Reported, not voided: paths outside the workspace.** `findPathsOutsideWorkspace` lists them; `describePathUses` gives one line each for the log. This changes DESIGN section 7, which made them a void: normal commands (`/tmp/dev.log`, `cat /etc/hosts`, `/proc/cpuinfo`, `grep "/var/"`) would void attempts, and an agent that struggles explores more, so voids would fall unevenly across tools; and the rule could not see many real reads. In the container there is nothing outside the workspace to read, so the report is for the run log, not for protection. File tools (`Read`, `Write`, `Edit`, `MultiEdit`, `NotebookEdit`, `Glob`, `Grep`, `LS`) are exact, including an absolute Glob pattern or Grep `glob`. Bash is a heuristic: absolute paths under a filesystem root, `/` itself, `~` and `$HOME`, and `..`, resolved against the workspace and any `cd` earlier in the same command. Not seen: paths built at run time, paths inside scripts, and symlinks. Allowed without a report: the workspace, package caches, devices and program folders.
+
+Unit tests use synthetic transcripts in the assumed shape **[verified: 33 tests pass]**.
 
 ---
 
@@ -250,33 +272,34 @@ docker run --rm -e CLAUDE_CODE_OAUTH_TOKEN afs-iso-agent:2.1.323 claude -p "Repl
 
 An "unknown option" error means no response cap in the CLI (section 2.5).
 
-**Step 4. Close the host database during study sessions.** Either stop it:
+**Step 4. Stop the host database during study sessions.** Containers reach it through Docker Desktop's gateway (section 4.1), and `preflight` refuses to start while it answers:
 
 ```bash
 brew services stop postgresql@14
 ```
 
-and start it again afterwards with `brew services start postgresql@14`; or, permanently, change `trust` to `scram-sha-256` on the `host` lines of `/opt/homebrew/var/postgresql@14/pg_hba.conf` (set a password for your superuser first) and reload with `brew services restart postgresql@14`. Also stop any other service listening on the Mac's localhost during sessions: containers can reach them all (section 8).
+Start it again after the session with `brew services start postgresql@14`. Changing `trust` to a password rule is not enough: the port would still answer. Also stop any other service listening on the Mac's localhost during sessions: containers can reach them all (section 8).
 
-**Step 5. Before the freeze**, decide whether `/tmp` joins the path allowlist (section 6), and pin `postgres:14.15-bookworm` by digest.
+**Step 5. Before the freeze**, decide whether `/tmp` joins the path allowlist (it only changes the report now), check the account key names in `scrubSavedConfig` against the smoke test's saved folder, and pin `postgres:14.15-bookworm` by digest.
 
 ---
 
 ## 8. What is NOT prevented
 
-- **The network is open.** The agent can reach any address on the internet, including package registries, documentation, search, and GitHub. Only direct mentions of this repository's address are caught (section 6), not copies elsewhere.
+- **The network is open.** The agent can reach any address on the internet, including package registries, documentation, search, and GitHub. Only requests that contain this repository's address void (section 6); section 6 lists what still gets through.
 - **Packages can print text the agent reads.** Install scripts and tool output go into the transcript.
 - **The host's localhost services are reachable from every container** through Docker Desktop's gateway (`192.168.65.254`, `host.docker.internal`). `--add-host host.docker.internal:127.0.0.1` does not block this; the name still resolved to the host over IPv6 in the proof **[verified]**. Owner step 4 covers PostgreSQL; anything else listening on the Mac is exposed during a session. A full block would need a firewall inside Docker Desktop's VM or an internal network with a proxy; not built.
 - **The agent can read its own token** from its environment and could print it. It would then be in the transcript. `findCredentials` scans for token-shaped strings before publication (DESIGN section 12). Whether the CLI hides the variable from Bash child processes: **[unverified]**.
 - **The agent can read its database password** in the workspace's environment file. That is intended; the role reaches only its own database.
-- **Database names are visible** in the catalog; contents are not.
-- **The Bash path check is a heuristic.** A path built at run time (`cd $(echo /Us)ers`, a script file, `node -e` with a computed path) is not seen. In the container it does not matter for leaks: there is nothing outside the workspace to read. It matters only for the void rule.
+- **Database and role names are visible** in the catalog; they are neutral, and contents are not readable.
+- **Paths outside the workspace are not blocked or voided**, only reported, and the Bash part of the report is a heuristic (section 6). In the container there is nothing outside the workspace to read.
 - **The agent can read the CLI's own files** in the global `node_modules` and anything in the image. The image holds no study files.
 - **Model-side knowledge.** The model may already know v1.0's public repository from training. Isolation cannot change that.
 - **Timing and load** on the model service are outside the container (DESIGN section 6 handles them with sentinels).
 
 ## 9. What in DESIGN section 7 cannot be achieved as written
 
-- "A database role that can reach nothing else": achieved only on the dedicated server (section 4.2). On the host server as configured today, no role is contained (section 4.1).
-- "Checks... reading or writing a path outside its workspace": achieved exactly for file tools, approximately for Bash (section 8).
+- "A database role that can reach nothing else": achieved only on the dedicated server (section 4.2), and only while the host server is stopped during sessions (owner step 4; `preflight` checks it). On the host server as configured today, no role is contained (section 4.1).
+- "Checks that void an attempt... reading or writing a path outside its workspace": changed. Such paths are reported, not voided (section 6). The design document still states the old rule and needs the same change.
+- "The transcript contains this repository's address": narrowed to the agent's own requests; mentions in received text are reported, not voided (section 6).
 - DESIGN section 8's response cap depends on `--max-turns`, which is not in `claude --help` for 2.1.323 (section 2.5).

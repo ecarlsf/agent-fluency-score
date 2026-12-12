@@ -1,10 +1,13 @@
 /**
  * One database and one database role per attempt (docs/DESIGN.md section 7).
  *
- * The role and the database share one name, "afs_iso_<attempt>", so a
- * pg_hba.conf "sameuser" rule can tie each role to its own database. Every
- * attempt role is a member of AGENT_GROUP_ROLE, which pg_hba.conf rejects for
- * every other database. See docs/ISOLATION.md for the server setup.
+ * The role and the database share one random, neutral name, "app_<8 hex>",
+ * so a pg_hba.conf "sameuser" rule can tie each role to its own database.
+ * The name says nothing about the study, tool, task or repetition: it reaches
+ * the agent through the workspace's environment file and the server catalog.
+ * The harness keeps the mapping from attempt to name. Every attempt role is a
+ * member of AGENT_GROUP_ROLE, which pg_hba.conf rejects for every other
+ * database. See docs/ISOLATION.md for the server setup.
  *
  * The role is created with NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION
  * NOBYPASSRLS. It owns its database and that database's public schema, so an
@@ -17,9 +20,12 @@
  */
 import { randomBytes } from "node:crypto";
 import pg from "pg";
+import { DB_HOST_IN_NETWORK, DB_PORT_IN_NETWORK } from "./container.js";
 
-export const NAME_PREFIX = "afs_iso_";
-export const AGENT_GROUP_ROLE = "afs_iso_agents";
+export const NAME_PREFIX = "app_";
+/** Names this module creates and will drop: "app_" and 8 lower-case hex digits. */
+export const NAME_PATTERN = /^app_[0-9a-f]{8}$/;
+export const AGENT_GROUP_ROLE = "app_users";
 
 export interface AttemptDatabase {
   /** Database name; equal to the role name. */
@@ -29,24 +35,18 @@ export interface AttemptDatabase {
 }
 
 export interface ConnectionTarget {
-  /** Host as seen from where the app runs, e.g. "host.docker.internal" or "afs-iso-pg". */
+  /** Host as seen from where the app runs, e.g. "db" on the attempt network. */
   host: string;
   port: number;
 }
 
-/** "afs_iso_" plus the attempt id, lower case, [a-z0-9_] only, at most 63 bytes. */
-export function attemptDbName(attemptId: string): string {
-  const cleaned = attemptId.toLowerCase().replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "");
-  if (!cleaned) throw new Error(`attempt id gives an empty name: ${JSON.stringify(attemptId)}`);
-  const name = NAME_PREFIX + cleaned;
-  if (name.length > 63) throw new Error(`database name longer than 63 bytes: ${name}`);
-  return name;
+/** A fresh random name, "app_" and 8 hex digits. */
+export function newAttemptDbName(): string {
+  return NAME_PREFIX + randomBytes(4).toString("hex");
 }
 
 function assertOwnName(name: string): void {
-  if (!/^afs_iso_[a-z0-9_]+$/.test(name) || name.length > 63) {
-    throw new Error(`refusing to touch a name outside the afs_iso_ namespace: ${name}`);
-  }
+  if (!NAME_PATTERN.test(name)) throw new Error(`refusing to touch a name outside the app_<8 hex> namespace: ${name}`);
 }
 
 const q = (ident: string) => `"${ident}"`;
@@ -102,9 +102,12 @@ async function createDatabaseFor(admin: pg.ClientConfig | string, name: string):
   });
 }
 
-/** Creates the attempt's role and database. Fails if either already exists. */
-export async function createAttemptDatabase(admin: pg.ClientConfig | string, attemptId: string): Promise<AttemptDatabase> {
-  const name = attemptDbName(attemptId);
+/**
+ * Creates the attempt's role and database under a new random name. Fails if
+ * the name already exists (then call again). The harness records the mapping
+ * from its attempt id to the returned name.
+ */
+export async function createAttemptDatabase(admin: pg.ClientConfig | string, name: string = newAttemptDbName()): Promise<AttemptDatabase> {
   assertOwnName(name);
   const password = randomBytes(24).toString("hex");
   await ensureAgentGroupRole(admin);
@@ -124,6 +127,18 @@ export async function resetAttemptDatabase(admin: pg.ClientConfig | string, db: 
   assertOwnName(db.database);
   await withClient(admin, undefined, (c) => c.query(`DROP DATABASE IF EXISTS ${q(db.database)} WITH (FORCE)`));
   await createDatabaseFor(admin, db.database);
+}
+
+/**
+ * Creates the database and returns the connection string the workspace gets.
+ * target defaults to the dedicated server as seen from an attempt container.
+ */
+export async function provisionAttemptDatabase(
+  admin: pg.ClientConfig | string,
+  target: ConnectionTarget = { host: DB_HOST_IN_NETWORK, port: DB_PORT_IN_NETWORK },
+): Promise<{ db: AttemptDatabase; connectionString: string }> {
+  const db = await createAttemptDatabase(admin);
+  return { db, connectionString: connectionString(db, target) };
 }
 
 /** Drops the database (closing its sessions) and the role. Safe to call twice. */

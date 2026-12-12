@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { cleanFailureOutput, replaceAbsolutePaths, truncateHeadWeighted, PATH_TOKEN } from "../../src/isolation/index.js";
+import { cleanFailureOutput, replaceAbsolutePaths, truncateHeadWeighted, PATH_TOKEN, TEST_FILE_TOKEN, SERVER_LOG_HEADER } from "../../src/isolation/index.js";
 
 const fx = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
 const V1 = ["v1-typeorm-0-testError.txt", "v1-prisma-1-testError.txt", "v1-drizzle-2-testError.txt"];
@@ -99,4 +99,59 @@ test("short output is not truncated; the cleaned v1.0 samples fit 3000 character
 test("the rule is deterministic", () => {
   const raw = fx("synthetic-playwright-full.txt");
   assert.equal(cleanFailureOutput(raw), cleanFailureOutput(raw));
+});
+
+// --- review fixes ------------------------------------------------------------
+
+test("test file names do not leak: slow-file lines, 'from x.spec.ts', bare names with line numbers", () => {
+  const raw = [
+    "  Slow test file: [tests] › task3/filters.spec.ts (12.3s)",
+    "  Consider splitting slow test files to speed up parallel execution",
+    "    Error: fixture failed, from task3/filters.spec.ts",
+    "    see helpers/db.test.js:12:4 for details",
+    "  1) [tests] › task3/filters.spec.ts:24:3 › Task 3 › paginates in id order",
+  ].join("\n");
+  const out = cleanFailureOutput(raw);
+  assert.doesNotMatch(out, /filters|\.spec\.|\.test\./);
+  assert.match(out, new RegExp(`from ${TEST_FILE_TOKEN}`));
+  assert.match(out, /1\) Task 3 › paginates in id order/);
+});
+
+test("a path with a space is replaced whole, leaving no file name behind", () => {
+  const out = cleanFailureOutput("    at /Users/Some One/dev/private tests/task3/filters.spec.ts:29:17\nError at /Users/Some One/dev/x/y.ts:1:2 from code");
+  assert.doesNotMatch(out, /One|filters|private|y\.ts/);
+  assert.match(out, /Error at <path> from code/);
+});
+
+test("~/ paths are replaced", () => {
+  assert.equal(replaceAbsolutePaths("cannot read ~/dev/tests/x.ts here"), `cannot read ${PATH_TOKEN} here`);
+  assert.equal(cleanFailureOutput("open '~/.config/x.json' failed", { kind: "build" }), `open '${PATH_TOKEN}' failed`);
+});
+
+test("the agent's own /workspace paths stay readable; the host root maps to /workspace", () => {
+  const host = "/var/folders/zz/T/study/attempts/b1/workspace";
+  const out = cleanFailureOutput(
+    `Error in ${host}/src/lib/db.ts:3:1\nType error in /workspace/src/app/api/tasks/route.ts:14:7\nand /opt/secret/x`,
+    { kind: "build", knownRoots: { [host]: "/workspace" } },
+  );
+  assert.equal(out, `Error in /workspace/src/lib/db.ts:3:1\nType error in /workspace/src/app/api/tasks/route.ts:14:7\nand ${PATH_TOKEN}`);
+});
+
+test("server log tail: cleaned by the same rules, cut to a fixed length keeping the end, appended", () => {
+  const log = [
+    ...Array.from({ length: 200 }, (_, i) => `GET /api/tasks 200 in ${i}ms`),
+    " ⨯ Error: relation \"tasks\" does not exist",
+    "    at /workspace/node_modules/pg/lib/client.js:526:17",
+    "    at async GET (/workspace/.next/server/app/api/tasks/route.js:1:2)",
+    "    reading /Users/owner/dev/agent-fluency-score/cli/tests/x.spec.ts",
+  ].join("\n");
+  const out = cleanFailureOutput("  ✘  1 Task 1 › lists tasks (20ms)", { serverLog: log, serverLogMaxLength: 600 });
+  const [main, part] = out.split(SERVER_LOG_HEADER);
+  assert.match(main, /lists tasks/);
+  assert.ok(part.length <= 601, String(part.length));
+  assert.match(part, /relation "tasks" does not exist/);
+  assert.doesNotMatch(part, /^\s*at\s/m);
+  assert.doesNotMatch(part, /Users|agent-fluency-score/);
+  assert.match(part, /characters cut/);
+  assert.equal(cleanFailureOutput("x", { serverLog: "  " }), "x");
 });

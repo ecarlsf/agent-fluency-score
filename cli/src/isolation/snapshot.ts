@@ -1,12 +1,17 @@
 /**
- * Filesystem helpers with side effects: fingerprint a folder, and move an
- * attempt's files out of reach. Kept apart from the pure checks.
+ * Filesystem helpers with side effects, kept apart from the pure checks:
+ * fingerprint a folder, remove symlinks that leave the workspace, move an
+ * attempt's files out of reach, and scrub account data from a saved
+ * configuration folder.
  */
 import { createHash } from "node:crypto";
-import { lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, renameSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import {
+  existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, renameSync, rmSync, unlinkSync, writeFileSync,
+} from "node:fs";
+import { dirname, join, posix, relative, sep } from "node:path";
 import type { DirSnapshot } from "./void-checks.js";
 import type { AttemptPaths } from "./container.js";
+import { CONTAINER_WORKSPACE } from "./container.js";
 
 /** Relative path -> "sha256:<hex>" for files, "link:<target>" for symlinks. Folders are implied. */
 export function snapshotDirectory(root: string): DirSnapshot {
@@ -29,10 +34,93 @@ export function snapshotDirectory(root: string): DirSnapshot {
 }
 
 /**
+ * Removes every symlink under root whose target leaves the workspace, before
+ * the harness copies or reads the workspace on the host. Targets are judged
+ * as the container saw them: an absolute target must lie under
+ * containerRoot (default "/workspace"); a relative one must stay under root.
+ * Absolute targets inside containerRoot are also removed: on the host they
+ * would point at a different place. Returns the removed links (relative path
+ * and target) for the run log. Does not follow links while walking.
+ */
+export function removeEscapingSymlinks(root: string, containerRoot: string = CONTAINER_WORKSPACE): { path: string; target: string }[] {
+  const removed: { path: string; target: string }[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      const st = lstatSync(full);
+      if (st.isSymbolicLink()) {
+        const target = readlinkSync(full);
+        const relDir = relative(root, dirname(full)).split(sep).join("/");
+        const inContainer = posix.resolve(posix.join(containerRoot, relDir), target);
+        const inside = !target.startsWith("/") && (inContainer === containerRoot || inContainer.startsWith(containerRoot + "/"));
+        if (!inside) {
+          unlinkSync(full);
+          removed.push({ path: relative(root, full).split(sep).join("/"), target });
+        }
+      } else if (st.isDirectory()) walk(full);
+    }
+  };
+  walk(root);
+  return removed;
+}
+
+/**
  * Moves the workspace from attempts/<id>/ to saved/<id>/ once the agent
  * container is gone. No later container mounts anything under saved/.
  */
 export function moveWorkspaceToSaved(p: AttemptPaths): void {
   mkdirSync(p.savedRoot, { recursive: true });
   renameSync(p.workspace, p.savedWorkspace);
+}
+
+/**
+ * Keys removed from saved JSON state files. The names are the ones the CLI
+ * is believed to use for account data (UNVERIFIED for 2.1.323; check against
+ * the smoke test's saved folder and extend before the freeze).
+ */
+export const ACCOUNT_KEYS = [
+  "oauthAccount", "userID", "anonymousId", "accountUuid", "organizationUuid", "organizationName",
+  "emailAddress", "email", "displayName", "organizationRole", "workspaceRole", "primaryApiKey",
+  "customApiKeyResponses", "s1mAccessCache", "subscriptionNoticeCount",
+];
+/** Files removed outright from a saved configuration folder. */
+export const ACCOUNT_FILES = [".credentials.json"];
+
+function scrubValue(v: unknown, removed: string[], at: string): unknown {
+  if (Array.isArray(v)) return v.map((x, i) => scrubValue(x, removed, `${at}[${i}]`));
+  if (typeof v !== "object" || v === null) return v;
+  const out: Record<string, unknown> = {};
+  for (const [k, val] of Object.entries(v)) {
+    if (ACCOUNT_KEYS.includes(k)) { removed.push(`${at}.${k}`); continue; }
+    out[k] = scrubValue(val, removed, `${at}.${k}`);
+  }
+  return out;
+}
+
+/**
+ * Scrubs account data from a saved configuration folder before it is kept or
+ * published: deletes ACCOUNT_FILES, and removes ACCOUNT_KEYS from
+ * `.claude.json` and every JSON file under `backups/`. Run it AFTER the
+ * configuration void check, which compares file contents. Returns what it
+ * removed, for the run log.
+ */
+export function scrubSavedConfig(dir: string): string[] {
+  const removed: string[] = [];
+  for (const f of ACCOUNT_FILES) {
+    const full = join(dir, f);
+    if (existsSync(full)) { rmSync(full); removed.push(f); }
+  }
+  const jsonFiles = [".claude.json"];
+  const backups = join(dir, "backups");
+  if (existsSync(backups)) for (const n of readdirSync(backups)) jsonFiles.push(join("backups", n));
+  for (const rel of jsonFiles) {
+    const full = join(dir, rel);
+    if (!existsSync(full) || !lstatSync(full).isFile()) continue;
+    let data: unknown;
+    try { data = JSON.parse(readFileSync(full, "utf8")); } catch { continue; }
+    const before = removed.length;
+    const clean = scrubValue(data, removed, rel);
+    if (removed.length > before) writeFileSync(full, JSON.stringify(clean, null, 2) + "\n");
+  }
+  return removed;
 }

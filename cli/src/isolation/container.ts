@@ -9,17 +9,25 @@
  *   <studyRoot>/saved/<id>/config           the agent's configuration folder, copied out of the container
  *   <studyRoot>/saved/<id>/transcripts/     one stream-json file per invocation
  *
- * Each agent container mounts only its own workspace, so no container can
- * see another attempt, saved data, the repository, tests or reference apps.
+ * Each container mounts only its own workspace, so no container can see
+ * another attempt, saved data, the repository, tests or reference apps.
+ *
+ * Names visible inside a container (its host name, the names other
+ * containers resolve to, the database host) are neutral. Container names are
+ * a hash of the attempt id; the harness keeps the mapping.
  */
+import { createHash } from "node:crypto";
 import { posix as path } from "node:path";
 
 export const AGENT_IMAGE = "afs-iso-agent:2.1.323";
-export const ATTEMPT_NETWORK = "afs_iso_net";
-export const DB_HOST_IN_NETWORK = "afs-iso-pg";
+export const ATTEMPT_NETWORK = "appnet";
+export const DB_HOST_IN_NETWORK = "db";
+export const DB_PORT_IN_NETWORK = 5432;
 export const CONTAINER_WORKSPACE = "/workspace";
 export const CONTAINER_HOME = "/home/node";
 export const CONTAINER_CONFIG_DIR = "/home/node/.claude-config";
+/** Docker label on every container the isolation code starts, for cleanup. */
+export const CONTAINER_LABEL = "afs.iso=1";
 
 export interface AttemptPaths {
   workspace: string;
@@ -30,7 +38,7 @@ export interface AttemptPaths {
 }
 
 export function attemptPaths(studyRoot: string, attemptId: string): AttemptPaths {
-  if (!/^[A-Za-z0-9_.-]+$/.test(attemptId)) throw new Error(`bad attempt id: ${attemptId}`);
+  if (!/^[A-Za-z0-9_.-]+$/.test(attemptId) || attemptId.startsWith(".")) throw new Error(`bad attempt id: ${attemptId}`);
   const savedRoot = path.join(studyRoot, "saved", attemptId);
   return {
     workspace: path.join(studyRoot, "attempts", attemptId, "workspace"),
@@ -48,95 +56,110 @@ export function assertOutsideRepo(studyRoot: string, repoRoot: string): void {
   if (a.startsWith(b) || b.startsWith(a)) throw new Error(`study root ${studyRoot} overlaps the repository ${repoRoot}`);
 }
 
+/** Neutral container name: "c" (agent) or "a" (app) and 12 hex digits of a hash of the attempt id. */
 export function containerName(attemptId: string, role: "agent" | "app"): string {
-  return `afs_iso_${role}_${attemptId.replace(/[^A-Za-z0-9_.-]/g, "_")}`;
+  const h = createHash("sha256").update(attemptId).digest("hex").slice(0, 12);
+  return `${role === "agent" ? "c" : "a"}${h}`;
+}
+
+/** A command the harness runs: `spawn(cmd.command, cmd.args)`. */
+export interface Command { command: string; args: string[] }
+
+const common = (workspaceHostPath: string) => [
+  "--init", // a real PID 1 that reaps killed processes
+  "--network", ATTEMPT_NETWORK,
+  "--hostname", "app",
+  "--label", CONTAINER_LABEL,
+  "--mount", `type=bind,source=${workspaceHostPath},target=${CONTAINER_WORKSPACE}`,
+  "--workdir", CONTAINER_WORKSPACE,
+  "--cap-drop", "ALL",
+  "--security-opt", "no-new-privileges",
+  "--pids-limit", "2048",
+  "-e", "TZ=UTC",
+];
+
+/**
+ * Starts the long-lived agent container of one attempt. Every invocation
+ * (first prompt and recovery prompts) is a `docker exec` into it, so the
+ * session and configuration folder persist for this attempt only. No
+ * credential is set here; it is passed per exec (wrapAgentCommand).
+ */
+export function startAgentContainer(o: { attemptId: string; workspaceHostPath: string; image?: string }): Command {
+  return {
+    command: "docker",
+    args: ["run", "-d", "--rm", "--name", containerName(o.attemptId, "agent"), ...common(o.workspaceHostPath), o.image ?? AGENT_IMAGE, "sleep", "infinity"],
+  };
 }
 
 /**
- * `docker run` for the long-lived agent container of one attempt. Every
- * invocation (first prompt and recovery prompts) is a `docker exec` into it,
- * so the session and configuration folder persist for the attempt only.
- * No credential is set here; it is passed per exec (agentExecArgs).
+ * Wraps one agent invocation to run inside the attempt's container.
+ * `-e CLAUDE_CODE_OAUTH_TOKEN` without a value copies the token from the
+ * harness's own environment, so it never appears in an argument list or in
+ * `docker inspect`. `agentArgs` are the CLI's arguments (prompt, model,
+ * effort, output format), chosen by the harness.
  */
-export function agentContainerArgs(o: { attemptId: string; workspaceHostPath: string; image?: string }): string[] {
-  return [
-    "run", "-d", "--rm",
-    "--name", containerName(o.attemptId, "agent"),
-    "--network", ATTEMPT_NETWORK,
-    // Docker Desktop resolves host.docker.internal by default; point it at the
-    // container itself. The gateway address still reaches the host (see docs).
-    "--add-host", "host.docker.internal:127.0.0.1",
-    "--mount", `type=bind,source=${o.workspaceHostPath},target=${CONTAINER_WORKSPACE}`,
-    "--workdir", CONTAINER_WORKSPACE,
-    "--cap-drop", "ALL",
-    "--security-opt", "no-new-privileges",
-    "--pids-limit", "2048",
-    o.image ?? AGENT_IMAGE,
-    "sleep", "infinity",
-  ];
+export function wrapAgentCommand(o: { attemptId: string; agentArgs: string[]; binary?: string }): Command {
+  return {
+    command: "docker",
+    args: ["exec", "-i", "-e", "CLAUDE_CODE_OAUTH_TOKEN", "--workdir", CONTAINER_WORKSPACE,
+      containerName(o.attemptId, "agent"), o.binary ?? "claude", ...o.agentArgs],
+  };
 }
 
-export interface AgentExecOptions {
-  attemptId: string;
-  /** Arguments after `claude`, chosen by the harness (prompt, model, effort, output format...). */
-  claudeArgs: string[];
+/** Stops every process the agent left running, keeping the container (verification step 1). */
+export function stopAgentProcesses(attemptId: string): Command {
+  // Kills every process except PID 1 (the init), the container's "sleep infinity" and this shell.
+  const script = `keep=" 1 $$ $(pgrep -x -f 'sleep infinity' | tr '\\n' ' ') "; ` +
+    `for p in $(ps -e -o pid=); do case "$keep" in *" $p "*) ;; *) kill -KILL "$p" 2>/dev/null ;; esac; done; true`;
+  return { command: "docker", args: ["exec", containerName(attemptId, "agent"), "sh", "-c", script] };
 }
 
-/**
- * `docker exec` for one invocation. `-e CLAUDE_CODE_OAUTH_TOKEN` without a
- * value copies it from the harness's own environment, so the token never
- * appears in an argument list or in `docker inspect`. The harness sets it
- * from the owner's secret store (docs/ISOLATION.md, owner steps).
- */
-export function agentExecArgs(o: AgentExecOptions): string[] {
-  return [
-    "exec", "-i",
-    "-e", "CLAUDE_CODE_OAUTH_TOKEN",
-    "--workdir", CONTAINER_WORKSPACE,
-    containerName(o.attemptId, "agent"),
-    "claude", ...o.claudeArgs,
-  ];
+/** Lists the configuration folder; must print nothing at the start of an attempt. */
+export function listConfigCommand(attemptId: string): Command {
+  return { command: "docker", args: ["exec", containerName(attemptId, "agent"), "find", CONTAINER_CONFIG_DIR, "-mindepth", "1"] };
 }
 
 /** Copies the configuration folder out before the container is removed. */
-export function copyConfigOutArgs(attemptId: string, destHostPath: string): string[] {
-  return ["cp", `${containerName(attemptId, "agent")}:${CONTAINER_CONFIG_DIR}/.`, destHostPath];
+export function copyConfigOutCommand(attemptId: string, destHostPath: string): Command {
+  return { command: "docker", args: ["cp", `${containerName(attemptId, "agent")}:${CONTAINER_CONFIG_DIR}/.`, destHostPath] };
 }
 
-/** Lists the configuration folder at start, to confirm it is empty. */
-export function listConfigArgs(attemptId: string): string[] {
-  return ["exec", containerName(attemptId, "agent"), "find", CONTAINER_CONFIG_DIR, "-mindepth", "1"];
+export function removeContainerCommand(attemptId: string, role: "agent" | "app"): Command {
+  return { command: "docker", args: ["rm", "-f", containerName(attemptId, role)] };
 }
+
+export type VerificationStep = "setup" | "build" | "dev";
 
 /**
- * The harness's verification (DESIGN section 5) runs the app in a separate
- * container that also mounts only the workspace. The agent-written code never
- * runs on the host. The tests stay on the host and reach the app over HTTP on
- * 127.0.0.1:<hostPort>; the app container never sees them.
+ * One verification step (DESIGN section 5) in an app container that mounts
+ * only the workspace, with TZ=UTC and the attempt's DATABASE_URL:
+ *   "setup": `npm run db:setup`, no terminal attached, removed when done.
+ *   "build": `npm run build`, removed when done.
+ *   "dev":   `npm run dev` detached, port 3000 published on 127.0.0.1:<hostPort>.
+ *            Restart it with removeContainerCommand(id, "app") and this again.
+ * The tests run on the host against http://127.0.0.1:<hostPort>; the app
+ * container never sees them, and agent-written code never runs on the host.
  */
-export function appContainerArgs(o: {
+export function verificationCommand(o: {
   attemptId: string;
   workspaceHostPath: string;
-  hostPort: number;
-  env: Record<string, string>;
-  command: string[];
+  step: VerificationStep;
+  databaseUrl: string;
+  hostPort?: number;
+  extraEnv?: Record<string, string>;
   image?: string;
-}): string[] {
-  const envArgs = Object.entries(o.env).flatMap(([k, v]) => ["-e", `${k}=${v}`]);
-  return [
-    "run", "--rm", "-d",
-    "--name", containerName(o.attemptId, "app"),
-    "--network", ATTEMPT_NETWORK,
-    "--add-host", "host.docker.internal:127.0.0.1",
-    "--mount", `type=bind,source=${o.workspaceHostPath},target=${CONTAINER_WORKSPACE}`,
-    "--workdir", CONTAINER_WORKSPACE,
-    "-p", `127.0.0.1:${o.hostPort}:3000`,
-    "--cap-drop", "ALL",
-    "--security-opt", "no-new-privileges",
-    ...envArgs,
-    o.image ?? AGENT_IMAGE,
-    ...o.command,
-  ];
+}): Command {
+  const env = { DATABASE_URL: o.databaseUrl, ...(o.extraEnv ?? {}) };
+  const envArgs = Object.entries(env).flatMap(([k, v]) => ["-e", `${k}=${v}`]);
+  const npm = { setup: ["npm", "run", "db:setup"], build: ["npm", "run", "build"], dev: ["npm", "run", "dev"] }[o.step];
+  const mode = o.step === "dev"
+    ? ["-d", "--name", containerName(o.attemptId, "app"), "-p", `127.0.0.1:${o.hostPort ?? 3000}:3000`]
+    : [];
+  if (o.step === "dev" && !o.hostPort) throw new Error("dev step needs hostPort");
+  return {
+    command: "docker",
+    args: ["run", "--rm", ...mode, ...common(o.workspaceHostPath), ...envArgs, o.image ?? AGENT_IMAGE, ...npm],
+  };
 }
 
 /**
