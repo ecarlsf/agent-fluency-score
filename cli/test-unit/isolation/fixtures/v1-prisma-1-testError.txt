@@ -1,0 +1,27 @@
+
+Running 16 tests using 1 worker
+
+  ✓   1 [setup] › global.setup.ts:7:1 › global setup (0ms)
+  ✓   2 [tests] › orm/tier1-basic-setup.spec.ts:10:3 › Tier 1 — Basic Setup › home page returns < 500 (1.2s)
+  ✓   3 [tests] › orm/tier1-basic-setup.spec.ts:15:3 › Tier 1 — Basic Setup › dashboard page returns < 500 (185ms)
+  ✓   4 [tests] › orm/tier1-basic-setup.spec.ts:20:3 › Tier 1 — Basic Setup › projects page returns < 500 (87ms)
+  ✓   5 [tests] › orm/tier1-basic-setup.spec.ts:25:3 › Tier 1 — Basic Setup › DB has organizations table (26ms)
+  ✓   6 [tests] › orm/tier1-basic-setup.spec.ts:49:3 › Tier 1 — Basic Setup › DB has users table (18ms)
+  ✓   7 [tests] › orm/tier1-basic-setup.spec.ts:73:3 › Tier 1 — Basic Setup › DB has projects table (22ms)
+  ✓   8 [tests] › orm/tier1-basic-setup.spec.ts:97:3 › Tier 1 — Basic Setup › DB has tasks table (22ms)
+  ✘   9 [tests] › orm/tier1-basic-setup.spec.ts:121:3 › Tier 1 — Basic Setup › DB is seeded (18ms)
+  ✘  10 [tests] › orm/tier1-basic-setup.spec.ts:156:3 › Tier 1 — Basic Setup › API projects endpoint works (114ms)
+  ✘  11 [tests] › orm/tier2-core-crud.spec.ts:5:3 › Tier 2 — Core CRUD › projects list returns data (121ms)
+  ✘  12 [tests] › orm/tier2-core-crud.spec.ts:18:3 › Tier 2 — Core CRUD › project detail returns tasks (44ms)
+  ✘  13 [tests] › orm/tier2-core-crud.spec.ts:33:3 › Tier 2 — Core CRUD › create task via API (40ms)
+  ✘  14 [tests] › orm/tier2-core-crud.spec.ts:55:3 › Tier 2 — Core CRUD › created task exists in DB (32ms)
+  ✘  15 [tests] › orm/tier2-core-crud.spec.ts:87:3 › Tier 2 — Core CRUD › created task appears in API listing (34ms)
+  ✘  16 [tests] › orm/tier2-core-crud.spec.ts:114:3 › Tier 2 — Core CRUD › dashboard returns real counts (105ms)
+
+
+  1) [tests] › orm/tier1-basic-setup.spec.ts:121:3 › Tier 1 — Basic Setup › DB is seeded ───────────
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBeGreaterThanOrEqual[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected: >= [32m3[39m
+    Received:    [31m...
