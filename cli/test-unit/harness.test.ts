@@ -5,7 +5,7 @@ import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
 import { runAttempt, assertWorkRootOutsideRepo, createWorkspace, recoveryPrompt, type AttemptOptions } from "../src/harness/attempt.js";
-import { parseModelUsage, StreamSession, sumCosts } from "../src/harness/agent.js";
+import { parseModelUsage, StreamSession, sumCosts, toOwnUsage, type InvocationResult, type ModelUsage } from "../src/harness/agent.js";
 import { StubAgent, assistantEvent, resultEvent, type StubInvocation } from "../src/harness/stub-agent.js";
 import { buildClaudeArgs } from "../src/harness/claude-agent.js";
 import { defaultCleanFailureOutput, FAILURE_OUTPUT_MAX_CHARS } from "../src/harness/isolation.js";
@@ -102,6 +102,9 @@ describe("attempt flow with the stub agent", () => {
       assert.equal(rec.outcome.costToPass, 1.75);
       assert.equal(rec.invocations.length, 3);
       assert.equal(rec.invocations[2].kind, "recovery");
+      // each invocation's own cost, and the running total the agent reported
+      assert.deepEqual(rec.invocations.map((i) => i.costUsd), [1, 0.5, 0.25]);
+      assert.deepEqual(rec.invocations.map((i) => i.reportedCostUsd), [1, 1.5, 1.75]);
       // the recovery text was cleaned: no absolute workspace path is sent back
       assert.ok(agent.prompts[1].includes("expected 42"));
       assert.ok(!agent.prompts[1].includes(rec.workspace.path));
@@ -213,6 +216,36 @@ describe("workspace", () => {
 });
 
 describe("measurement", () => {
+  const mu = (out: number, cost: number): ModelUsage => ({ inputTokens: 2, outputTokens: out, cacheReadInputTokens: 0, cacheCreationInputTokens: 0, webSearchRequests: 0, costUSD: cost });
+  const result = (costUsd: number | null, modelUsage: Record<string, ModelUsage> | null, responseModels = ["big"]) =>
+    ({ costUsd, reportedCostUsd: costUsd, modelUsage, mainModel: "big", modelsObserved: Object.keys(modelUsage ?? {}), responseModels }) as InvocationResult;
+
+  test("toOwnUsage: a resumed invocation's running total becomes its own cost and tokens", () => {
+    // numbers from the owner's check of the real CLI
+    const first = result(0.054054, { big: mu(601, 0.054054) });
+    assert.equal(toOwnUsage(first, null), first);
+    const own = toOwnUsage(result(0.0623216, { big: { ...mu(605, 0.0623216), inputTokens: 4 } }), first);
+    assert.ok(Math.abs(own.costUsd! - 0.0082676) < 1e-9);
+    assert.equal(own.reportedCostUsd, 0.0623216);
+    assert.equal(own.modelUsage!.big.outputTokens, 4);
+    assert.equal(own.modelUsage!.big.inputTokens, 2);
+  });
+
+  test("toOwnUsage: the main model is this invocation's, not the session's", () => {
+    const own = toOwnUsage(result(1.3, { big: mu(100, 1), small: mu(50, 0.3) }, ["small"]), { costUsd: 1, modelUsage: { big: mu(100, 1) } });
+    assert.equal(own.mainModel, "small");
+    assert.deepEqual(own.modelsObserved, ["small"]);
+  });
+
+  test("toOwnUsage: never guesses when totals go down or are missing", () => {
+    const before = { costUsd: 1, modelUsage: { big: mu(100, 1) } };
+    assert.equal(toOwnUsage(result(0.4, { big: mu(200, 0.4) }), before).costUsd, null);
+    assert.equal(toOwnUsage(result(1.4, { big: mu(50, 1.4) }), before).costUsd, null);
+    assert.equal(toOwnUsage(result(1.4, { other: mu(50, 0.4) }), before).costUsd, null);
+    assert.equal(toOwnUsage(result(1.4, { big: mu(200, 1.4) }), { costUsd: null, modelUsage: null }).costUsd, null);
+    assert.equal(toOwnUsage(result(null, null), before).costUsd, null);
+  });
+
   test("sumCosts adds invocation costs and flags a missing one", () => {
     assert.deepEqual(sumCosts([{ costUsd: 1.5 }, { costUsd: 0.25 }]), { total: 1.75, complete: true });
     assert.deepEqual(sumCosts([{ costUsd: 1.5 }, { costUsd: null }]), { total: 1.5, complete: false });

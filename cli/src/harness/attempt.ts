@@ -6,8 +6,8 @@ import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import os from "os";
-import type { AgentAdapter, InvocationResult } from "./agent.js";
-import { sumCosts } from "./agent.js";
+import type { AgentAdapter, InvocationResult, SessionTotals } from "./agent.js";
+import { sumCosts, toOwnUsage } from "./agent.js";
 import { hostTestIsolation, type Isolation } from "./isolation.js";
 import { checkToolUse, TOOL_PACKAGES } from "./toolcheck.js";
 import { SCHEMA_VERSION, type AttemptRecord, type InvocationRecord } from "./record.js";
@@ -202,6 +202,7 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
   };
   const save = () => writeJsonAtomic(path.join(attemptDir, "attempt.json"), rec);
   const results: InvocationResult[] = [];
+  let sessionTotals: SessionTotals | null = null;
 
   const recompute = () => {
     const { total, complete } = sumCosts(results);
@@ -242,12 +243,14 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
     const transcriptFile = `transcript-inv${n}.jsonl`;
     const stderrFile = `stderr-inv${n}.txt`;
     log(`invocation ${n} (${kind}) ...`);
-    const res = await o.agent.invoke({
+    const reported = await o.agent.invoke({
       prompt, cwd: workspace, neutralId, sessionId, model: o.model, effort: o.effort ?? null,
       maxResponses: o.maxResponses ?? null, wallClockMs,
       transcriptPath: path.join(attemptDir, transcriptFile),
       stderrPath: path.join(attemptDir, stderrFile),
     });
+    const res = toOwnUsage(reported, sessionId ? sessionTotals : null);
+    sessionTotals = { costUsd: reported.costUsd, modelUsage: reported.modelUsage };
     results.push(res);
     const { transcriptFile: _abs, ...rest } = res;
     const irec: InvocationRecord = { index: n, kind, prompt, ...rest, transcriptFile, stderrFile };

@@ -46,14 +46,18 @@ export interface InvocationResult {
   startedAt: string;
   endedAt: string;
   durationMs: number;
-  /** total_cost_usd from the result event; null when no result event arrived. */
+  /** Cost of this invocation alone; null when no result event arrived or it cannot be worked out (toOwnUsage). */
   costUsd: number | null;
-  /** Per-model usage from the result event's modelUsage; null when absent. */
+  /** total_cost_usd exactly as the result event gave it. On a resumed session this is the session's running total. */
+  reportedCostUsd: number | null;
+  /** Per-model usage of this invocation alone; null when absent. */
   modelUsage: Record<string, ModelUsage> | null;
   /** Model with the highest reported cost (or most responses if no usage). */
   mainModel: string | null;
   /** Every model seen in modelUsage or in assistant events. */
   modelsObserved: string[];
+  /** Models seen in this invocation's own assistant events. */
+  responseModels: string[];
   modelResponses: number;
   toolCalls: Record<string, number>;
   webSearches: number;
@@ -197,9 +201,7 @@ export class StreamSession {
 
     let mainModel: string | null = null;
     if (modelUsage) {
-      mainModel = Object.entries(modelUsage).sort(
-        (a, b) => (b[1].costUSD ?? b[1].outputTokens) - (a[1].costUSD ?? a[1].outputTokens)
-      )[0][0];
+      mainModel = topModel(modelUsage);
     } else if (this.responseModels.size) {
       mainModel = [...this.responseModels.entries()].sort((a, b) => b[1] - a[1])[0][0];
     }
@@ -221,9 +223,11 @@ export class StreamSession {
       endedAt: endedAt.toISOString(),
       durationMs: endedAt.getTime() - this.startedAt.getTime(),
       costUsd,
+      reportedCostUsd: costUsd,
       modelUsage,
       mainModel,
       modelsObserved,
+      responseModels: [...this.responseModels.keys()].sort(),
       modelResponses: this.responseIds.size,
       toolCalls: this.toolCalls,
       webSearches: this.toolCalls["WebSearch"] ?? 0,
@@ -243,6 +247,57 @@ export class StreamSession {
     fs.closeSync(this.fd);
     return result;
   }
+}
+
+/** The model with the highest cost (or most output tokens if no cost was given). */
+function topModel(usage: Record<string, ModelUsage>): string | null {
+  return Object.entries(usage).sort(
+    (a, b) => (b[1].costUSD ?? b[1].outputTokens) - (a[1].costUSD ?? a[1].outputTokens)
+  )[0]?.[0] ?? null;
+}
+
+/** What the session's result event last reported: the running totals so far. */
+export interface SessionTotals { costUsd: number | null; modelUsage: Record<string, ModelUsage> | null }
+
+const USAGE_FIELDS = ["inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens", "webSearchRequests", "costUSD"] as const;
+
+/**
+ * A resumed invocation reports the running totals of its whole session, not its
+ * own (checked on CLI 2.1.323 with scripts/isolation/resume-cost-check.sh).
+ * This turns the reported totals into this invocation's own, by subtracting what
+ * the previous invocation of the session reported. `before` is null for the
+ * first invocation. If a total went DOWN, or the previous one is unknown, the
+ * CLI is not behaving as checked: the cost is set to null (missing_cost, a
+ * void) and never guessed.
+ */
+export function toOwnUsage(res: InvocationResult, before: SessionTotals | null): InvocationResult {
+  if (!before || res.costUsd === null) return res;
+  const unknown = { ...res, costUsd: null, modelUsage: null };
+  if (before.costUsd === null || !before.modelUsage || !res.modelUsage) return unknown;
+  const EPS = 1e-9;
+  if (res.costUsd < before.costUsd - EPS) return unknown;
+  if (Object.keys(before.modelUsage).some((m) => !(m in res.modelUsage!))) return unknown;
+  const own: Record<string, ModelUsage> = {};
+  for (const [model, now] of Object.entries(res.modelUsage)) {
+    const prev = before.modelUsage[model];
+    const d = { ...now };
+    for (const f of USAGE_FIELDS) {
+      const a = now[f], b = prev ? prev[f] : 0;
+      if (a === null || b === null) { d.costUSD = null; continue; }
+      if (a < b - EPS) return unknown;
+      d[f] = Math.max(0, a - b);
+    }
+    if (USAGE_FIELDS.some((f) => (d[f] ?? 0) > 0)) own[model] = d;
+  }
+  const hasOwn = Object.keys(own).length > 0;
+  return {
+    ...res,
+    costUsd: Math.max(0, res.costUsd - before.costUsd),
+    modelUsage: hasOwn ? own : null,
+    mainModel: hasOwn ? topModel(own) : res.mainModel,
+    // Models only an earlier invocation used are in the running totals but not in this one.
+    modelsObserved: res.modelsObserved.filter((m) => m in own || !(m in before.modelUsage!) || res.responseModels.includes(m)),
+  };
 }
 
 export function sumCosts(results: Pick<InvocationResult, "costUsd">[]): { total: number; complete: boolean } {

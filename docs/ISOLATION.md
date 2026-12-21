@@ -305,7 +305,7 @@ Nine attempts on Drizzle ORM, CLI 2.1.323.
 - **Configuration folder.** Attempts that use tools wrote one file beyond the smoke test's list, `.last-cleanup`, now allowed. The set of files was the same in every attempt.
 - **`remote-settings.json` was `{}`** in every attempt.
 - **Silence rule.** While a tool runs, the CLI writes a `tool_progress` event about every 30 seconds, so a long command does not look like silence. The longest gap between transcript lines was about 30 seconds in every attempt. A gap over 5 minutes would therefore mean the CLI itself stalled.
-- **Not settled:** whether a resumed invocation reports only its own cost. No attempt needed a recovery cycle. `cli/scripts/isolation/resume-cost-check.sh` answers it with two short calls, run by the owner.
+- **A resumed invocation reports the running total of its session**, for cost and for tokens. Checked by the owner with `cli/scripts/isolation/resume-cost-check.sh`: the first call reported $0.0541 and 601 output tokens; the second, a one-word reply in the same session, reported $0.0623 and 605. The harness subtracts the earlier total (`toOwnUsage`). No shakedown attempt had a recovery cycle, so none of their costs is affected.
 
 ---
 
