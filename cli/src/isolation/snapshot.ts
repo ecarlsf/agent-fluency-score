@@ -75,16 +75,18 @@ export function moveWorkspaceToSaved(p: AttemptPaths): void {
 
 /**
  * Keys removed from saved JSON state files. The names are the ones the CLI
- * is believed to use for account data (UNVERIFIED for 2.1.323; check against
- * the smoke test's saved folder and extend before the freeze).
+ * uses for account data. Checked against the smoke test's saved folder on
+ * 2.1.323: a token-authenticated `-p` run wrote `userID` and `machineID` and
+ * no `oauthAccount`. The other names are kept in case a later run writes them.
  */
 export const ACCOUNT_KEYS = [
   "oauthAccount", "userID", "anonymousId", "accountUuid", "organizationUuid", "organizationName",
   "emailAddress", "email", "displayName", "organizationRole", "workspaceRole", "primaryApiKey",
-  "customApiKeyResponses", "s1mAccessCache", "subscriptionNoticeCount",
+  "customApiKeyResponses", "s1mAccessCache", "subscriptionNoticeCount", "machineID",
 ];
 /** Files removed outright from a saved configuration folder. */
-export const ACCOUNT_FILES = [".credentials.json"];
+// policy-limits.json.stamp.json holds a hash that identifies the account.
+export const ACCOUNT_FILES = [".credentials.json", "policy-limits.json.stamp.json"];
 
 function scrubValue(v: unknown, removed: string[], at: string): unknown {
   if (Array.isArray(v)) return v.map((x, i) => scrubValue(x, removed, `${at}[${i}]`));

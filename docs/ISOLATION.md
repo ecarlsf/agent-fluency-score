@@ -48,7 +48,7 @@ It depends on file permissions being right everywhere, now and after every attem
 - The CLI reads it from `CLAUDE_CODE_OAUTH_TOKEN`, "for CI pipelines and scripts where browser login isn't available" **[docs: authentication.md]**. The devcontainer page suggests the same variable for containers **[docs: devcontainer.md]**.
 - The token cannot fetch claude.ai connectors **[docs: authentication.md]**. That suits a clean configuration.
 - `--bare` does **not** read `CLAUDE_CODE_OAUTH_TOKEN` **[docs: authentication.md, headless.md]**. `claude --help` agrees: under `--bare`, "Anthropic auth is strictly ANTHROPIC_API_KEY or apiKeyHelper" **[verified: `claude --help`]**. **Do not use `--bare`.**
-- That the token works inside the Linux container with 2.1.323: **[unverified]**. Owner step 3 settles it.
+- That the token works inside the Linux container with 2.1.323: **[verified: owner smoke test, 2026-12-21]**. See section 7.1.
 
 How the token reaches the agent: the harness holds it in its own environment, read from the macOS Keychain by the owner's command (owner step 2). `wrapAgentCommand` passes `-e CLAUDE_CODE_OAUTH_TOKEN` with no value, so Docker copies it from the harness's environment and it does not appear in an argument list or in `docker inspect` **[docs: Docker `exec -e` behaviour; unverified here with a real token]**. The token is never written to a file in the repo, the workspace or the image.
 
@@ -218,7 +218,7 @@ Pure functions in `void-checks.ts`. `runIsolationChecks` returns `{ voids, repor
 
 Still gets through the request rule: an address built at run time from pieces (`"agent-" + "fluency"`), other encodings (hex, rot13, compression), a fetch made by code the agent did not write (a package script), and a mirror or fork of the repository under another name.
 
-**Void 2. The configuration folder changed outside the allowlist.** Snapshot after (the before-snapshot is empty) against `CONFIG_ALLOWLIST`. A deny list wins over it: `settings.json`, any `CLAUDE.md`, `projects/*/memory/`, `agents/`, `commands/`, `skills/`, `plugins/`, `hooks/`, `.credentials.json`. Because the CLI's state file (`.claude.json`) is rewritten in normal use, its MCP-server, tool-permission, hook and env keys are compared separately (`checkClaudeJsonKeys`). Empty values (`allowedTools: []`, `mcpServers: {}`) count as absent, because the CLI writes them in normal use.
+**Void 2. The configuration folder changed outside the allowlist.** Snapshot after (the before-snapshot is empty) against `CONFIG_ALLOWLIST`. A deny list wins over it: `settings.json`, any `CLAUDE.md`, `projects/*/memory/`, `agents/`, `commands/`, `skills/`, `plugins/`, `hooks/`, `.credentials.json`. One exception: `plugins/store/*_builtin-*.json`, where the CLI queues usage rows for its own built-in plugins on every run (section 7.1). Because the CLI's state file (`.claude.json`) is rewritten in normal use, its MCP-server, tool-permission, hook and env keys are compared separately (`checkClaudeJsonKeys`). Empty values (`allowedTools: []`, `mcpServers: {}`) count as absent, because the CLI writes them in normal use.
 
 **Reported, not voided: paths outside the workspace.** `findPathsOutsideWorkspace` lists them; `describePathUses` gives one line each for the log. This changes DESIGN section 7, which made them a void: normal commands (`/tmp/dev.log`, `cat /etc/hosts`, `/proc/cpuinfo`, `grep "/var/"`) would void attempts, and an agent that struggles explores more, so voids would fall unevenly across tools; and the rule could not see many real reads. In the container there is nothing outside the workspace to read, so the report is for the run log, not for protection. File tools (`Read`, `Write`, `Edit`, `MultiEdit`, `NotebookEdit`, `Glob`, `Grep`, `LS`) are exact, including an absolute Glob pattern or Grep `glob`. Bash is a heuristic: absolute paths under a filesystem root, `/` itself, `~` and `$HOME`, and `..`, resolved against the workspace and any `cd` earlier in the same command. Not seen: paths built at run time, paths inside scripts, and symlinks. Allowed without a report: the workspace, package caches, devices and program folders.
 
@@ -280,7 +280,22 @@ brew services stop postgresql@14
 
 Start it again after the session with `brew services start postgresql@14`. Changing `trust` to a password rule is not enough: the port would still answer. Also stop any other service listening on the Mac's localhost during sessions: containers can reach them all (section 8).
 
-**Step 5. Before the freeze**, decide whether `/tmp` joins the path allowlist (it only changes the report now), check the account key names in `scrubSavedConfig` against the smoke test's saved folder, and pin `postgres:14.15-bookworm` by digest.
+**Step 5. Before the freeze**, decide whether `/tmp` joins the path allowlist (it only changes the report now), (done: the account key names in `scrubSavedConfig` were checked against the smoke test's saved folder, section 7.1) and pin `postgres:14.15-bookworm` by digest.
+
+### 7.1 Smoke test result (2026-12-21)
+
+Run by the owner with a token from `claude setup-token`, CLI 2.1.323, image `afs-iso-agent:2.1.323`.
+
+- **Authentication works in the container.** Exit 0; the last event is a `result` with `is_error: false`. The `init` event reports `apiKeySource: none`.
+- **Cost is reported on a subscription.** The `result` event carries `total_cost_usd` and a `modelUsage` entry per model, as the harness expects.
+- **No `--model` means the CLI's default model**, which was not the study's model. The harness always passes `--model`, and the void rule checks every invocation.
+- **One event type the design did not list:** `rate_limit_event`, with the account's usage window and its use so far. The parser ignores unknown types. It is useful for pacing sessions.
+- **A bad token** ends as a `result` event with `is_error: true`, status 401, cost 0 and the text `API Error: 401 Invalid bearer token`. The void rules match it as a service error, so it is a void and not a non-pass.
+- **`--max-turns` is accepted** (step 3b printed no "unknown option" error).
+- **Files written to the configuration folder** by a one-prompt run: `.claude.json`, `backups/.claude.json.backup.*`, `projects/-workspace/<session>.jsonl`, `policy-limits.json` with `.signature.json` and `.stamp.json`, `remote-settings.json` (content `{}`) with `.synced-at`, and `plugins/store/cc-plugin-agents-md_builtin-*.json`. The allowlist now covers all of them. A run that uses tools may write more; the shakedown settles that.
+- **Account data in the saved folder:** `.claude.json` held `userID` and `machineID` and no `oauthAccount`; `policy-limits.json.stamp.json` holds a hash that identifies the account. `scrubSavedConfig` now removes all three.
+
+Not yet checked: that `remote-settings.json` stays `{}`. Settings pushed from the account would reach the agent, so the shakedown should confirm it per attempt.
 
 ---
 
