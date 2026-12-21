@@ -68,6 +68,8 @@ export interface AttemptRecord {
   limits: { maxResponses: number | null; wallClockMs: number; maxRecoveryCycles: number };
   environment: {
     node: string;
+    /** Node.js version where the agent and the app's commands run (the container's, under container isolation). */
+    agentNode: string | null;
     postgres: string | null;
     /** `show timezone` of the attempt database. The harness refuses to run unless it is UTC. */
     postgresTimezone: string | null;

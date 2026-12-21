@@ -52,7 +52,7 @@ runs/v2/<category>/<tool>/task<N>/rep<R>/
 | Field | Meaning |
 |---|---|
 | `adapter` | `claude` (the real agent) or `stub`. |
-| `cliVersion` | Output of `claude --version` taken at the start; null if it failed. For the stub, the version string from the stub script. |
+| `cliVersion` | The version the agent reported in its own init event, from where it ran. If it reported none: the output of `claude --version` on the host, taken at the start, or null if that failed. For the stub, the version string from the stub script. |
 | `effort` | The `--effort` value passed to the agent, or null if none was passed (agent default). |
 
 ### `limits`
@@ -68,6 +68,7 @@ runs/v2/<category>/<tool>/task<N>/rep<R>/
 | Field | Meaning |
 |---|---|
 | `node` | `process.version` of the harness process. |
+| `agentNode` | Node.js version where the agent and the app's commands run. Under container isolation this is the image's Node.js, not the host's. |
 | `postgres` | Database server version; null if it could not be read. |
 | `postgresTimezone` | `show timezone` as seen by a connection to the attempt database. The harness refuses to run (records `harness_error`, never starts the agent) unless it is UTC. |
 | `os` | Platform, kernel release and architecture. |

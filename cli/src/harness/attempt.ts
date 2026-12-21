@@ -172,6 +172,7 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
     limits: { maxResponses: o.maxResponses ?? null, wallClockMs, maxRecoveryCycles: MAX_RECOVERY_CYCLES },
     environment: {
       node: process.version,
+      agentNode: null,
       postgres: null,
       postgresTimezone: null,
       os: `${os.platform()} ${os.release()} ${os.arch()}`,
@@ -227,6 +228,10 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
     for (const r of results) for (const [m, u] of Object.entries(r.modelUsage ?? {})) byModel[m] = (byModel[m] ?? 0) + (u.costUSD ?? 0);
     const main = Object.entries(byModel).sort((a, b) => b[1] - a[1])[0]?.[0] ?? results.find((r) => r.mainModel)?.mainModel ?? null;
     rec.model.observed = main;
+    // The version the agent reported from where it ran wins over the host's CLI,
+    // which is a different install when the agent runs in a container.
+    const seen = [...new Set(results.map((r) => r.cliVersionObserved).filter((v): v is string => !!v))];
+    if (seen.length) rec.agent.cliVersion = seen.join(", ");
     rec.model.allObserved = [...new Set(results.flatMap((r) => r.modelsObserved))].sort();
   };
 
@@ -289,6 +294,7 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
     }
     rec.agent.cliVersion = await o.agent.version().catch(() => null);
     rec.environment.postgres = await isolation.databaseServerVersion();
+    rec.environment.agentNode = isolation.agentNodeVersion ? await isolation.agentNodeVersion().catch(() => null) : process.version;
     const handle = await isolation.createDatabase({ neutralId });
     dbName = handle.databaseName;
     dbUrl = handle.databaseUrl;

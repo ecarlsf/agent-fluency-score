@@ -65,6 +65,8 @@ export interface InvocationResult {
   apiDurationMs: number | null;
   numTurns: number | null;
   transcriptFile: string;
+  /** CLI version the agent itself reported in its init event; null if it reported none. */
+  cliVersionObserved: string | null;
 }
 
 export interface AgentAdapter {
@@ -108,6 +110,7 @@ export class StreamSession {
   private toolCalls: Record<string, number> = {};
   private fetchedUrls: string[] = [];
   private sessionId: string | null = null;
+  private cliVersionObserved: string | null = null;
   private result: any = null;
   capKind: CapKind | null = null;
 
@@ -156,6 +159,9 @@ export class StreamSession {
     }
     this.write({ event: ev });
     if (typeof ev.session_id === "string") this.sessionId = ev.session_id;
+    if (ev.type === "system" && ev.subtype === "init" && typeof ev.claude_code_version === "string") {
+      this.cliVersionObserved = ev.claude_code_version;
+    }
     if (ev.type === "assistant" && ev.message) {
       const id: string = ev.message.id ?? `noid-${this.responseIds.size}`;
       if (!this.responseIds.has(id)) {
@@ -229,6 +235,7 @@ export class StreamSession {
       apiDurationMs: typeof r?.duration_api_ms === "number" ? r.duration_api_ms : null,
       numTurns: typeof r?.num_turns === "number" ? r.num_turns : null,
       transcriptFile: this.req.transcriptPath,
+      cliVersionObserved: this.cliVersionObserved,
     };
     this.note("invocation_end", {
       exitReason, capKind: this.capKind, exitCode: exit.code, signal: exit.signal,
