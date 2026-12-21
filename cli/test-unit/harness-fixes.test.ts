@@ -122,6 +122,15 @@ describe("real adapter with a fake agent executable", () => {
     assert.ok(args.includes("stream-json") && args.includes("--verbose") && args.includes("fake-model"));
   });
 
+  test("the prompt goes in on stdin and never appears on the command line", async () => {
+    const dir = tmp("stdin"), argsFile = path.join(dir, "a.json"), stdinFile = path.join(dir, "in.txt");
+    const prompt = "Fix the app.\nIt is started with `npm run dev`. \u00e9\n";
+    const res = await agent("plain", "1", { FAKE_ARGS_FILE: argsFile, FAKE_STDIN_FILE: stdinFile }).invoke(req({ prompt, sessionId: "abc" }));
+    assert.equal(res.exitReason, "completed");
+    assert.equal(fs.readFileSync(stdinFile, "utf-8"), prompt);
+    assert.ok(!JSON.parse(fs.readFileSync(argsFile, "utf-8")).some((a: string) => a.includes("npm run dev")));
+  });
+
   test("no result: the wall-clock cap kills the whole process group", async () => {
     const res = await agent("hang-no-result", "24").invoke(req({ wallClockMs: 700 }));
     assert.equal(res.exitReason, "cap_reached");

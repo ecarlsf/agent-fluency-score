@@ -25,10 +25,16 @@ export interface ClaudeAdapterOptions {
   afterResultGraceMs?: number;
 }
 
+/**
+ * The prompt is NOT in the arguments: it goes in on stdin. The prompts name
+ * commands such as `npm run dev`, so with the prompt on the command line an
+ * agent that runs `pkill -f "npm run dev"` to stop its own dev server also
+ * matches, and kills, its own CLI process. That ended a shakedown attempt.
+ */
 export function buildClaudeArgs(req: InvocationRequest, opts: ClaudeAdapterOptions = {}): string[] {
   const args: string[] = [];
   if (req.sessionId) args.push("--resume", req.sessionId);
-  args.push("-p", req.prompt, "--output-format", "stream-json", "--verbose", "--model", req.model);
+  args.push("-p", "--output-format", "stream-json", "--verbose", "--model", req.model);
   if (req.effort) args.push("--effort", req.effort);
   if (opts.skipPermissions !== false) args.push("--dangerously-skip-permissions");
   args.push(...(opts.extraArgs ?? []));
@@ -66,10 +72,12 @@ export class ClaudeAgent implements AgentAdapter {
       const child = spawn(spawnSpec.command, spawnSpec.args, {
         cwd: req.cwd,
         env,
-        stdio: ["ignore", "pipe", "pipe"],
+        stdio: ["pipe", "pipe", "pipe"],
         detached: true, // own process group, so the whole tree can be killed
       });
       const pid = child.pid;
+      child.stdin.on("error", () => { /* the process ended before reading it; the exit is handled below */ });
+      child.stdin.end(req.prompt);
       let buf = "";
       let done = false;
       let exited: { code: number | null; signal: NodeJS.Signals | null } | null = null;

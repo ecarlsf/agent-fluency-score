@@ -297,6 +297,16 @@ Run by the owner with a token from `claude setup-token`, CLI 2.1.323, image `afs
 
 Not yet checked: that `remote-settings.json` stays `{}`. Settings pushed from the account would reach the agent, so the shakedown should confirm it per attempt.
 
+### 7.2 Shakedown findings (2026-12-21)
+
+Nine attempts on Drizzle ORM, CLI 2.1.323.
+
+- **The prompt goes in on stdin, not on the command line.** Every prompt names `npm run dev`. With the prompt on the command line, an agent that ran `pgrep -f "npm run dev"` to stop its own dev server also matched and killed its own CLI process (exit 143, no result). One of the nine attempts ended that way. The void rules class it as `invocation_fault`. An agent can still stop its own CLI by name (`pkill claude`); that stays a void.
+- **Configuration folder.** Attempts that use tools wrote one file beyond the smoke test's list, `.last-cleanup`, now allowed. The set of files was the same in every attempt.
+- **`remote-settings.json` was `{}`** in every attempt.
+- **Silence rule.** While a tool runs, the CLI writes a `tool_progress` event about every 30 seconds, so a long command does not look like silence. The longest gap between transcript lines was about 30 seconds in every attempt. A gap over 5 minutes would therefore mean the CLI itself stalled.
+- **Not settled:** whether a resumed invocation reports only its own cost. No attempt needed a recovery cycle. `cli/scripts/isolation/resume-cost-check.sh` answers it with two short calls, run by the owner.
+
 ---
 
 ## 8. What is NOT prevented

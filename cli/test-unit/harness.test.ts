@@ -304,7 +304,7 @@ describe("recovery text and agent arguments", () => {
       prompt: "hi", cwd: "/w", neutralId: "n", sessionId: "abc", model: "claude-opus-5-5", effort: "high", maxResponses: 50,
       wallClockMs: 1, transcriptPath: "t", stderrPath: "e",
     });
-    assert.deepEqual(args, ["--resume", "abc", "-p", "hi", "--output-format", "stream-json", "--verbose",
+    assert.deepEqual(args, ["--resume", "abc", "-p", "--output-format", "stream-json", "--verbose",
       "--model", "claude-opus-5-5", "--effort", "high", "--dangerously-skip-permissions"]);
   });
 });

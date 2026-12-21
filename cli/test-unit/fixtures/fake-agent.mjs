@@ -8,6 +8,7 @@ const assistant = (id) => out({ type: "assistant", session_id: "fake-sess", mess
 const result = () => out({ type: "result", subtype: "success", is_error: false, session_id: "fake-sess", total_cost_usd: 0.75, num_turns: 1, result: `TZ=${process.env.TZ} args=${process.argv.slice(2).join(" ")}`,
   modelUsage: { "fake-model": { inputTokens: 1, outputTokens: 2, cacheReadInputTokens: 3, cacheCreationInputTokens: 4, webSearchRequests: 0, costUSD: 0.75 } } });
 if (process.env.FAKE_ARGS_FILE) fs.writeFileSync(process.env.FAKE_ARGS_FILE, JSON.stringify(process.argv.slice(2)));
+if (process.env.FAKE_STDIN_FILE) fs.writeFileSync(process.env.FAKE_STDIN_FILE, fs.readFileSync(0, "utf-8"));
 assistant("m1");
 if (mode === "bg-holds-stdout") {
   // print a result, leave a background process that inherited stdout, exit 0
