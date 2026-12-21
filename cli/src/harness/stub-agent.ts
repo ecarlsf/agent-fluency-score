@@ -27,6 +27,8 @@ export interface StubScript {
 export class StubAgent implements AgentAdapter {
   readonly name = "stub";
   private calls = 0;
+  /** Running totals of the session, so that resumed invocations report totals as the real CLI does. */
+  private totals: { cost: number; usage: Record<string, Record<string, number>> } = { cost: 0, usage: {} };
   readonly prompts: string[] = [];
   constructor(private script: StubScript) {}
 
@@ -35,6 +37,7 @@ export class StubAgent implements AgentAdapter {
   }
 
   async invoke(req: InvocationRequest): Promise<InvocationResult> {
+    if (!req.sessionId) this.totals = { cost: 0, usage: {} };
     const inv = this.script.invocations[Math.min(this.calls, this.script.invocations.length - 1)];
     this.calls++;
     this.prompts.push(req.prompt);
@@ -68,12 +71,27 @@ export class StubAgent implements AgentAdapter {
           if (!inv.hang) end(null, 0);
           return;
         }
-        const over = session.onLine(JSON.stringify(inv.events[i++]));
+        const over = session.onLine(JSON.stringify(this.withRunningTotals(inv.events[i++])));
         if (over) return cap("responses");
         setTimeout(step, inv.eventDelayMs ?? 0);
       };
       step();
     });
+  }
+
+  /** A script gives each invocation's own cost and usage; the result event sent on carries the session's totals. */
+  private withRunningTotals(ev: any): object {
+    if (ev?.type !== "result") return ev;
+    const out = { ...ev };
+    if (typeof ev.total_cost_usd === "number") out.total_cost_usd = this.totals.cost += ev.total_cost_usd;
+    if (ev.modelUsage) {
+      for (const [m, u] of Object.entries(ev.modelUsage as Record<string, Record<string, unknown>>)) {
+        const t = (this.totals.usage[m] ??= {});
+        for (const [k, v] of Object.entries(u)) if (typeof v === "number") t[k] = (t[k] ?? 0) + v;
+      }
+      out.modelUsage = structuredClone(this.totals.usage);
+    }
+    return out;
   }
 }
 

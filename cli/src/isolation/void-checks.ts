@@ -247,6 +247,8 @@ export type DirSnapshot = Record<string, string>;
 export const CONFIG_ALLOWLIST = [
   ".claude.json",
   ".claude.json.backup*",
+  // Timestamp the CLI writes when it clears old session files. Seen in the first real attempt.
+  ".last-cleanup",
   "backups/**",
   "projects/*/*.jsonl",
   "projects/*/*/**",
@@ -356,12 +358,17 @@ function isEmptyValue(v: unknown): boolean {
  */
 export function checkClaudeJsonKeys(before: unknown, after: unknown): string | null {
   const pick = (o: unknown): unknown => {
-    if (Array.isArray(o)) return o.map(pick);
+    if (Array.isArray(o)) {
+      // Keep only elements that hold a guarded key somewhere. An array of plain
+      // values (feature-flag lists and the like) must not count as a change.
+      const kept = o.map(pick).filter((x) => x !== undefined && JSON.stringify(x) !== "{}" && JSON.stringify(x) !== "[]");
+      return kept.length ? kept : undefined;
+    }
     if (typeof o !== "object" || o === null) return undefined;
     const r: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(o)) {
       if (CLAUDE_JSON_GUARDED_KEYS.includes(k)) { if (!isEmptyValue(v)) r[k] = v; }
-      else if (typeof v === "object" && v !== null) { const sub = pick(v); if (sub !== undefined && JSON.stringify(sub) !== "{}") r[k] = sub; }
+      else if (typeof v === "object" && v !== null) { const sub = pick(v); if (sub !== undefined && JSON.stringify(sub) !== "{}" && JSON.stringify(sub) !== "[]") r[k] = sub; }
     }
     return r;
   };

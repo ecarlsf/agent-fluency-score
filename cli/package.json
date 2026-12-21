@@ -11,7 +11,7 @@
     "dev": "tsx src/index.ts",
     "start": "node dist/index.js",
     "test": "playwright test",
-    "test:unit": "node --import tsx --test test-unit/*.test.ts test-unit/isolation/*.test.ts"
+    "test:unit": "node --import tsx --test --test-concurrency=1 test-unit/*.test.ts test-unit/isolation/*.test.ts"
   },
   "dependencies": {
     "chalk": "^5.3.0",

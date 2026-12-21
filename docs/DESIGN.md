@@ -184,7 +184,7 @@ Recorded for every attempt:
 
 - **Unaided result:** pass or fail after the agent's first response.
 - **Recovered result:** if it failed, the cleaned failure output is sent back in the same session, up to 3 times. Pass or fail after that.
-- **Cost:** the sum, over the attempt's invocations, of the cost each invocation reports. **[verify]** that a resumed invocation reports only its own cost.
+- **Cost:** the sum, over the attempt's invocations, of each invocation's own cost. A resumed invocation reports the running total of its session, so the harness subtracts the earlier total (`docs/ISOLATION.md` §7.2). If the totals cannot be compared, the attempt is a void.
 - **Tokens:** from the per-model usage in each invocation's result, not the top-level usage field.
 - Model responses, tool calls, web searches and fetches (from the transcript), wall time, installed tool versions.
 

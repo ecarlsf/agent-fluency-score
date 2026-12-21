@@ -95,8 +95,9 @@ export function startAgentContainer(o: { attemptId: string; workspaceHostPath: s
  * Wraps one agent invocation to run inside the attempt's container.
  * `-e CLAUDE_CODE_OAUTH_TOKEN` without a value copies the token from the
  * harness's own environment, so it never appears in an argument list or in
- * `docker inspect`. `agentArgs` are the CLI's arguments (prompt, model,
- * effort, output format), chosen by the harness.
+ * `docker inspect`. `agentArgs` are the CLI's arguments (model, effort, output
+ * format), chosen by the harness. The prompt goes in on stdin, which `-i`
+ * forwards, so that no process in the container has it on its command line.
  */
 export function wrapAgentCommand(o: { attemptId: string; agentArgs: string[]; binary?: string }): Command {
   return {

@@ -52,7 +52,7 @@ runs/v2/<category>/<tool>/task<N>/rep<R>/
 | Field | Meaning |
 |---|---|
 | `adapter` | `claude` (the real agent) or `stub`. |
-| `cliVersion` | Output of `claude --version` taken at the start; null if it failed. For the stub, the version string from the stub script. |
+| `cliVersion` | The version the agent reported in its own init event, from where it ran. If it reported none: the output of `claude --version` on the host, taken at the start, or null if that failed. For the stub, the version string from the stub script. |
 | `effort` | The `--effort` value passed to the agent, or null if none was passed (agent default). |
 
 ### `limits`
@@ -68,6 +68,7 @@ runs/v2/<category>/<tool>/task<N>/rep<R>/
 | Field | Meaning |
 |---|---|
 | `node` | `process.version` of the harness process. |
+| `agentNode` | Node.js version where the agent and the app's commands run. Under container isolation this is the image's Node.js, not the host's. |
 | `postgres` | Database server version; null if it could not be read. |
 | `postgresTimezone` | `show timezone` as seen by a connection to the attempt database. The harness refuses to run (records `harness_error`, never starts the agent) unless it is UTC. |
 | `os` | Platform, kernel release and architecture. |
@@ -107,10 +108,12 @@ One entry per agent invocation, in order. The first is the task prompt in a fres
 | `capKind` | `"responses"` \| `"wallclock"` \| null | Which cap ended it, if any. |
 | `exitCode`, `signal` | number \| null, string \| null | Of the agent process. A stub invocation ended by a cap has `signal: "SIGTERM"`. |
 | `startedAt`, `endedAt`, `durationMs` | | Wall time of this invocation. |
-| `costUsd` | number \| null | `total_cost_usd` from the stream's `result` event. **Null when no result event arrived** (killed, capped, crashed). Never replaced by zero. |
-| `modelUsage` | object \| null | From the result event's `modelUsage`, keyed by model id: `inputTokens`, `outputTokens`, `cacheReadInputTokens`, `cacheCreationInputTokens`, `webSearchRequests`, `costUSD` (number or null). Tokens are taken from here and never from the top-level `usage` field, which under-reports. |
+| `costUsd` | number \| null | The cost of this invocation alone. The `result` event of a resumed invocation reports the **running total of its session**, so the harness subtracts what the invocation before it reported. **Null when no result event arrived** (killed, capped, crashed), or when the running total went down or cannot be compared. Never replaced by zero, never guessed. |
+| `reportedCostUsd` | number \| null | `total_cost_usd` exactly as the `result` event gave it. |
+| `modelUsage` | object \| null | This invocation's own usage, worked out in the same way from the result event's `modelUsage`, keyed by model id: `inputTokens`, `outputTokens`, `cacheReadInputTokens`, `cacheCreationInputTokens`, `webSearchRequests`, `costUSD` (number or null). Tokens are taken from here and never from the top-level `usage` field, which under-reports. |
 | `mainModel` | string \| null | Highest-`costUSD` model of this invocation. |
 | `modelsObserved` | string[] | |
+| `responseModels` | string[] | Models seen in this invocation's assistant events. |
 | `modelResponses` | number | Count of distinct assistant message ids in the transcript. (The stream emits one event per content block; they share an id.) Counted whether or not a result arrived. |
 | `toolCalls` | object | Count of `tool_use` blocks by tool name, from the transcript. Includes calls made by sub-agents if the stream carries them. |
 | `webSearches`, `webFetches` | number | Calls to the `WebSearch` and `WebFetch` tools, from the transcript. |

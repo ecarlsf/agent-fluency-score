@@ -6,8 +6,8 @@ import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import os from "os";
-import type { AgentAdapter, InvocationResult } from "./agent.js";
-import { sumCosts } from "./agent.js";
+import type { AgentAdapter, InvocationResult, SessionTotals } from "./agent.js";
+import { sumCosts, toOwnUsage } from "./agent.js";
 import { hostTestIsolation, type Isolation } from "./isolation.js";
 import { checkToolUse, TOOL_PACKAGES } from "./toolcheck.js";
 import { SCHEMA_VERSION, type AttemptRecord, type InvocationRecord } from "./record.js";
@@ -172,6 +172,7 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
     limits: { maxResponses: o.maxResponses ?? null, wallClockMs, maxRecoveryCycles: MAX_RECOVERY_CYCLES },
     environment: {
       node: process.version,
+      agentNode: null,
       postgres: null,
       postgresTimezone: null,
       os: `${os.platform()} ${os.release()} ${os.arch()}`,
@@ -201,6 +202,7 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
   };
   const save = () => writeJsonAtomic(path.join(attemptDir, "attempt.json"), rec);
   const results: InvocationResult[] = [];
+  let sessionTotals: SessionTotals | null = null;
 
   const recompute = () => {
     const { total, complete } = sumCosts(results);
@@ -227,6 +229,10 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
     for (const r of results) for (const [m, u] of Object.entries(r.modelUsage ?? {})) byModel[m] = (byModel[m] ?? 0) + (u.costUSD ?? 0);
     const main = Object.entries(byModel).sort((a, b) => b[1] - a[1])[0]?.[0] ?? results.find((r) => r.mainModel)?.mainModel ?? null;
     rec.model.observed = main;
+    // The version the agent reported from where it ran wins over the host's CLI,
+    // which is a different install when the agent runs in a container.
+    const seen = [...new Set(results.map((r) => r.cliVersionObserved).filter((v): v is string => !!v))];
+    if (seen.length) rec.agent.cliVersion = seen.join(", ");
     rec.model.allObserved = [...new Set(results.flatMap((r) => r.modelsObserved))].sort();
   };
 
@@ -237,12 +243,14 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
     const transcriptFile = `transcript-inv${n}.jsonl`;
     const stderrFile = `stderr-inv${n}.txt`;
     log(`invocation ${n} (${kind}) ...`);
-    const res = await o.agent.invoke({
+    const reported = await o.agent.invoke({
       prompt, cwd: workspace, neutralId, sessionId, model: o.model, effort: o.effort ?? null,
       maxResponses: o.maxResponses ?? null, wallClockMs,
       transcriptPath: path.join(attemptDir, transcriptFile),
       stderrPath: path.join(attemptDir, stderrFile),
     });
+    const res = toOwnUsage(reported, sessionId ? sessionTotals : null);
+    sessionTotals = { costUsd: reported.costUsd, modelUsage: reported.modelUsage };
     results.push(res);
     const { transcriptFile: _abs, ...rest } = res;
     const irec: InvocationRecord = { index: n, kind, prompt, ...rest, transcriptFile, stderrFile };
@@ -289,6 +297,7 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
     }
     rec.agent.cliVersion = await o.agent.version().catch(() => null);
     rec.environment.postgres = await isolation.databaseServerVersion();
+    rec.environment.agentNode = isolation.agentNodeVersion ? await isolation.agentNodeVersion().catch(() => null) : process.version;
     const handle = await isolation.createDatabase({ neutralId });
     dbName = handle.databaseName;
     dbUrl = handle.databaseUrl;

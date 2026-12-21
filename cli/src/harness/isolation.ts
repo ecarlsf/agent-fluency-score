@@ -60,6 +60,8 @@ export interface Isolation {
   /** Check what can be checked before the first attempt. Problems abort the attempt. */
   preflight?(): Promise<{ ok: boolean; problems: string[] }>;
   databaseServerVersion(): Promise<string | null>;
+  /** Node.js version where the agent and the app run, when that is not the harness's own. */
+  agentNodeVersion?(): Promise<string | null>;
   /** Where this attempt's workspace goes. Default `<workRoot>/<neutralId>/app`. */
   workspacePath?(workRoot: string, neutralId: string): string;
   /** Create the attempt database and return its connection details. */

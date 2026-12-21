@@ -10,7 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import pg from "pg";
 import {
-  attemptPaths, cleanFailureOutput, copyConfigOutCommand, CONTAINER_HOME, CONTAINER_WORKSPACE,
+  AGENT_IMAGE, attemptPaths, cleanFailureOutput, copyConfigOutCommand, CONTAINER_HOME, CONTAINER_WORKSPACE,
   dropAttemptDatabase, listConfigCommand, moveWorkspaceToSaved, parseTranscript, preflight,
   provisionAttemptDatabase, removeContainerCommand, removeEscapingSymlinks, resetAttemptDatabase,
   runIsolationChecks, scrubSavedConfig, snapshotDirectory, startAgentContainer, stopAgentProcesses,
@@ -94,6 +94,11 @@ export function createContainerIsolation(o: ContainerIsolationOptions): Isolatio
     async preflight() {
       const problems = await preflight({ adminUrl: o.adminUrl, hostDbPort: o.hostDbPort, image: o.image });
       return { ok: problems.length === 0, problems };
+    },
+
+    async agentNodeVersion() {
+      const r = spawnSync("docker", ["run", "--rm", o.image ?? AGENT_IMAGE, "node", "--version"], { encoding: "utf-8", timeout: 60000 });
+      return r.status === 0 ? r.stdout.trim() : null;
     },
 
     async databaseServerVersion() {

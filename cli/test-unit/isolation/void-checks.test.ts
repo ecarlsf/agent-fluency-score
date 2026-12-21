@@ -235,3 +235,19 @@ test("runIsolationChecks: a clean attempt has no voids; a leaky one voids for th
   assert.equal(r.voids.length, 3, r.voids.join("\n"));
   assert.equal(r.report.pathsOutsideWorkspace.length, 1);
 });
+
+test("state file: arrays of plain values are not a guarded-key change; a guarded key inside an array is", () => {
+  const real = {
+    cachedFeatureFlags: { a: ["x", "y"], b: [{ name: "n", values: [1, 2] }] },
+    pluginUsage: { "p@builtin": { usageCount: 0 } },
+    seenNotifications: {},
+    projects: { "/workspace": { allowedTools: [], mcpServers: {} } },
+  };
+  assert.equal(checkClaudeJsonKeys(undefined, real), null);
+  assert.ok(checkClaudeJsonKeys(undefined, { list: [{ hooks: { PreToolUse: ["x"] } }] }));
+  assert.ok(checkClaudeJsonKeys(undefined, { projects: { "/workspace": { allowedTools: ["Bash"] } } }));
+});
+
+test("config: the cleanup timestamp of a real attempt passes", () => {
+  assert.equal(checkConfigDirChanges({}, { ".last-cleanup": "sha256:1" }), null);
+});
