@@ -240,8 +240,9 @@ export type DirSnapshot = Record<string, string>;
 
 /**
  * Files the CLI writes in normal use, relative to its configuration folder.
- * From code.claude.com/docs/en/claude-directory.md (application data). Which
- * of them a `-p` run writes is UNVERIFIED until the first real run.
+ * From code.claude.com/docs/en/claude-directory.md (application data), plus
+ * the files a one-prompt `-p` run on 2.1.323 was seen to write in the smoke
+ * test (docs/ISOLATION.md section 7). A run that uses tools may write more.
  */
 export const CONFIG_ALLOWLIST = [
   ".claude.json",
@@ -260,13 +261,23 @@ export const CONFIG_ALLOWLIST = [
   "history.jsonl",
   "stats-cache.json",
   "remote-settings.json",
+  "remote-settings.json.synced-at",
   "policy-limits.json",
+  "policy-limits.json.signature.json",
+  "policy-limits.json.stamp.json",
   "cache/**",
   "statsig/**",
   "debug/**",
 ];
 
-/** Always a void, even when an allow pattern also matches. */
+/**
+ * The one exception to the denylist. The CLI queues usage rows for its own
+ * built-in plugins here on every run (seen in the smoke test on 2.1.323).
+ * Every other file under plugins/ is still a void.
+ */
+export const CONFIG_DENY_EXCEPTIONS = ["plugins/store/*_builtin-*.json"];
+
+/** Always a void, even when an allow pattern also matches, unless CONFIG_DENY_EXCEPTIONS names the file. */
 export const CONFIG_DENYLIST = [
   "settings.json",
   "settings.local.json",
@@ -315,8 +326,9 @@ export function checkConfigDirChanges(
 ): string | null {
   const allow = (opts.allow ?? CONFIG_ALLOWLIST).map(globToRegExp);
   const deny = (opts.deny ?? CONFIG_DENYLIST).map(globToRegExp);
+  const except = CONFIG_DENY_EXCEPTIONS.map(globToRegExp);
   const bad = diffSnapshots(before, after).filter(
-    (c) => deny.some((re) => re.test(c.path)) || !allow.some((re) => re.test(c.path)),
+    (c) => !except.some((re) => re.test(c.path)) && (deny.some((re) => re.test(c.path)) || !allow.some((re) => re.test(c.path))),
   );
   if (bad.length === 0) return null;
   const shown = bad.slice(0, 10).map((c) => `${c.kind} ${c.path}`);

@@ -162,6 +162,25 @@ test("config: no change, and a normal run's files, pass", () => {
   assert.equal(checkConfigDirChanges(normalRun, { ...normalRun, ".claude.json": "sha256:9" }), null);
 });
 
+test("config: the files a real one-prompt run wrote on 2.1.323 pass", () => {
+  const smoke = {
+    ".claude.json": "sha256:1",
+    "backups/.claude.json.backup.1797883008588": "sha256:2",
+    "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json": "sha256:3",
+    "policy-limits.json": "sha256:4",
+    "policy-limits.json.signature.json": "sha256:5",
+    "policy-limits.json.stamp.json": "sha256:6",
+    "projects/-workspace/00d76bb9-5b82-45b7-807b-ae34b5c1080b.jsonl": "sha256:7",
+    "remote-settings.json": "sha256:8",
+    "remote-settings.json.synced-at": "sha256:9",
+  };
+  assert.equal(checkConfigDirChanges({}, smoke), null);
+  for (const p of ["plugins/store/other-plugin_marketplace-abc.json", "plugins/cache/x.json"]) {
+    const r = checkConfigDirChanges({}, { ...smoke, [p]: "sha256:x" });
+    assert.ok(r && r.includes(`added ${p}`), `${p}: ${r}`);
+  }
+});
+
 test("config: settings, memory and instructions are caught even under allowlisted folders", () => {
   for (const p of ["settings.json", "CLAUDE.md", "projects/-workspace/memory/MEMORY.md", "agents/helper.md", "commands/x.md", "skills/s/SKILL.md", "plugins/installed_plugins.json"]) {
     const r = checkConfigDirChanges(before, { ...normalRun, [p]: "sha256:x" });
