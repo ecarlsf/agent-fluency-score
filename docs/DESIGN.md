@@ -51,7 +51,7 @@ That result cannot be trusted as it stands:
 | Tasks | 5 (§4) |
 | Repetitions | 5 per (tool, task) |
 | Attempts | 4 × 5 × 5 = 100, plus sentinels (§6) |
-| Agent | Claude Code 2.1.323, `claude-opus-5-5`, one fixed reasoning-effort setting |
+| Agent | Claude Code 2.1.323, `claude-opus-5-5`, reasoning effort `high`, passed explicitly on every invocation |
 | Starter app | `orm-starter-app` (Next.js 14.2, mock data, no ORM), cleaned as in §7 |
 | Tool versions | Whatever npm resolves as of the freeze date, recorded per attempt. **[verify]** that npm's date cutoff works, including for `npx`; if not, versions are recorded and the spread is reported |
 | Time zone | UTC for the agent, the setup script, the build, the app and the database server. Off UTC, some tools return wrong dates and others do not (`docs/CONTRACTS.md` §9) |
@@ -153,7 +153,7 @@ A voided attempt is re-run in the next slot. Voids are reported per tool and by 
 
 ## 7. Isolation
 
-- The agent runs in a fresh container per attempt. The attempt's workspace is the only thing mounted, so the repo, the tests, the reference apps and earlier attempts are not there to read. Verification runs in a second container. Details and evidence are in `docs/ISOLATION.md`. **[verify]** that the agent can authenticate inside the container on a subscription; the fallback is a separate operating-system user, which is weaker.
+- The agent runs in a fresh container per attempt. The attempt's workspace is the only thing mounted, so the repo, the tests, the reference apps and earlier attempts are not there to read. Verification runs in a second container. Details and evidence are in `docs/ISOLATION.md`. The agent authenticates inside the container on a subscription (checked, `docs/ISOLATION.md` §7.1).
 - A clean agent configuration: no personal settings, memory, plugins, connectors or project instructions.
 - The workspace holds only the starter app. The starter's README and example environment file are made neutral: no mention of the study, no tool name.
 - Each attempt gets its own database, on a dedicated database server, with a role that can connect to nothing else. The host's own database server is stopped during sessions, and a pre-flight check refuses to run if a container can reach it.
@@ -193,7 +193,7 @@ Recorded for every attempt:
 
 Cost is used because it is the one figure v1.0 recorded consistently, and it reflects what the agent reads as well as what it writes.
 
-**Budget.** Each invocation has a cap on model responses and a 45-minute wall-clock cap. Reaching either ends the attempt as a non-pass, with no recovery cycle. The response cap is set by rule, not by judgement: four times the largest count seen in the shakedown's task 5 attempts (§10). The agent has no setting for this, so the harness counts responses and stops the agent itself.
+**Budget.** Each invocation has a cap on model responses and a 45-minute wall-clock cap. Reaching either ends the attempt as a non-pass, with no recovery cycle. The response cap is set by rule, not by judgement: four times the largest count seen in the shakedown's task 5 attempts (§10). Those five attempts used 15 to 23 responses, so the cap is **92**. The agent has no setting for this, so the harness counts responses and stops the agent itself.
 
 ## 9. Analysis
 
