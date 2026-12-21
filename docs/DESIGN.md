@@ -35,7 +35,7 @@ That result cannot be trusted as it stands:
 
 ## 2. The question
 
-> Today, when an agent adds an ORM to an existing Next.js app, does TypeORM cost substantially more than Prisma, Drizzle and Kysely, with run order randomised, tasks independent, the agent isolated and versions pinned?
+> Today, when an agent adds an ORM to an existing Next.js app, does TypeORM cost substantially more than Prisma, Drizzle and Kysely, with run order randomised, tasks independent, the agent isolated, and the agent and model versions pinned?
 
 "Substantially" means 1.5 times or more (§9).
 
@@ -53,9 +53,13 @@ That result cannot be trusted as it stands:
 | Attempts | 4 × 5 × 5 = 100, plus sentinels (§6) |
 | Agent | Claude Code 2.1.323, `claude-opus-5-5`, reasoning effort `high`, passed explicitly on every invocation |
 | Starter app | `orm-starter-app` (Next.js 14.2, mock data, no ORM), cleaned as in §7 |
-| Tool versions | Whatever npm resolves as of the freeze date, recorded per attempt. **[verify]** that npm's date cutoff works, including for `npx`; if not, versions are recorded and the spread is reported |
+| Tool versions | Not pinned. Each attempt gets whatever npm serves at that moment. Installed versions are recorded per attempt and the spread is reported (see below) |
 | Time zone | UTC for the agent, the setup script, the build, the app and the database server. Off UTC, some tools return wrong dates and others do not (`docs/CONTRACTS.md` §9) |
 | Web access | The agent's default. Searches and fetches are counted from tool calls in the transcript, and every fetched address is recorded |
+
+**Why tool versions are not pinned.** The question is what happens when an agent adds an ORM today, so the agent gets what a developer would get. npm's date cutoff was tested on 2026-12-21 and is not a clean freeze: `npm view` ignores it, so an agent can look up a version and then fail to install it, an error no developer would see.
+
+This matters most for Prisma. On that date npm's `latest` tag for `prisma` pointed to a release candidate, 8.0.0-rc.45, while `@prisma/client` resolved to 7.10.1, so a default install mixes two major versions. The other three tools resolved to stable releases. Prisma is not held back or corrected for this. If it makes Prisma cost more, "large gap" becomes harder to reach, because TypeORM must beat every comparator (§9). The three comparisons are reported separately, so the reader can see it.
 
 An **attempt** is one (tool, task, repetition): a fresh workspace, a fresh database and a fresh agent session. Nothing carries over between attempts.
 
@@ -236,7 +240,7 @@ Everything in this section is fixed at the freeze, as a committed script.
    - this document, the prompts and the seed data file
    - the tests (by hash; they stay private until the runs are done)
    - the harness commit
-   - Node, PostgreSQL and agent versions, the reasoning-effort setting and the npm cutoff date
+   - Node, PostgreSQL and agent versions, the reasoning-effort setting, and the versions npm serves by default for each tool's packages on that date
    - the run order and seed
    - the scripts for voids, sentinels and analysis, and the simulation
    - the allowlists in §7, the rule for cleaning failure output, and the failure-cause guide
@@ -274,7 +278,7 @@ Anything changed after the freeze is listed in the report as a deviation, with t
 - Task 4's transaction and "use the named tool for every query" are asked for but cannot be tested over HTTP.
 - Reference apps descend from agent-written v1.0 output. They are used only to prove the tests.
 - The network is not restricted. Leak checks catch direct fetches of this repository and reads outside the workspace, not every route.
-- Results describe the tool versions installed on the run dates.
+- Results describe the tool versions installed on the run dates. Versions can change during the study, and Prisma's default install was a release candidate when the design was written (§3).
 
 ## 14. What comes after
 
