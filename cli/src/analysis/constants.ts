@@ -28,6 +28,13 @@ export const SENTINEL_REP_BASE = 1000;
 /** The pinned model (§3). */
 export const PINNED_MODEL = "claude-opus-5-5";
 
+/** Settings of every study attempt (§3, §8). The study runner passes them; they are not options. */
+export const PINNED_EFFORT = "high";
+export const MAX_RESPONSES = 92;
+export const WALL_CLOCK_MINUTES = 45;
+/** The study runner ends the session when any usage window is this full. */
+export const UTILIZATION_STOP = 0.9;
+
 /** Void rule: more than this many milliseconds with no transcript line while an invocation is open (§6). */
 export const SILENCE_LIMIT_MS = 5 * 60 * 1000;
 

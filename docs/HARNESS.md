@@ -19,6 +19,38 @@ npx tsx src/index.ts attempt -c orm -t drizzle --task 1 --rep 1 \
 
 One attempt is one (tool, task, repetition): a new workspace, a new database named from the attempt id, a new agent session. After the agent's first response the harness runs the verification procedure. If it fails, the failure output goes through `cleanFailureOutput` and is sent back in the same session, up to 3 times.
 
+## The study runner
+
+It works through the schedule, one `attempt` at a time.
+
+```bash
+cd cli
+npx tsx src/index.ts study --schedule ../runs/v2/schedule.json \
+  --tests-dir /path/to/tests --work-root /path/outside/the/repo \
+  [--runs-root ../runs/v2] [--max-attempts N] [--max-hours H] [--dry-run]
+```
+
+The session rule picks each attempt (`ANALYSIS.md`). The runner does not keep its own state. It reads the records each time. Model, effort, response cap and wall clock are fixed in `src/analysis/constants.ts`.
+
+It will not start if the schedule is unsound, tracked files are uncommitted, `CLAUDE_CODE_OAUTH_TOKEN` is unset, the work root is inside the repository, the tests folder is missing, or another runner holds `<runs-root>/.study.lock`. It warns if containers other than `appdb` are running. `--dry-run` shows the next attempt and its command. It runs nothing.
+
+**It ends the session** with the closing sentinel, then exits 0:
+
+- after `--max-attempts` scheduled attempts (sentinels do not count; re-runs do);
+- after `--max-hours`, once the running attempt is done;
+- when all 100 slots are valid;
+- on Ctrl-C, after the running attempt;
+- when the last `rate_limit_event` shows a usage window at 0.90 or more. No new session opens until that window resets.
+
+**It stops at once**, with no closing sentinel and a non-zero exit:
+
+- on a rate-limit or service void;
+- on a harness error, including a failed pre-flight;
+- after two void attempts in a row;
+- on a second Ctrl-C, which also kills the running attempt.
+
+Fix the cause and run the same command again. The session is still open, so the runner carries on in it. An attempt that was cut off still says `running`. The runner removes its containers and runs it again. Do not run `attempt` by hand while the runner is running.
+
 ## Isolation
 
 The harness takes everything environment-specific from the `Isolation` interface in `src/harness/isolation.ts`. Two implementations exist:
