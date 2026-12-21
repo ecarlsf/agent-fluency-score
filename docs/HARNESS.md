@@ -49,7 +49,7 @@ It will not start if the schedule is unsound, tracked files are uncommitted, `CL
 - after two void attempts in a row;
 - on a second Ctrl-C, which also kills the running attempt.
 
-Fix the cause and run the same command again. The session is still open, so the runner carries on in it. An attempt that was cut off still says `running`. The runner removes its containers and runs it again. Do not run `attempt` by hand while the runner is running.
+Fix the cause and run the same command again. Within an hour of the last attempt, the runner carries on in the same session. After that it closes the old session with its sentinel and opens a new one. An attempt that was cut off still says `running`. The runner removes its containers and runs it again. Do not run `attempt` by hand while the runner is running. Commit the records when the study is over, not between sessions: a re-run moves the old record, and the runner will not start while a tracked file has changed.
 
 ## Isolation
 

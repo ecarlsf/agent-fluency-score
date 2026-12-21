@@ -34,6 +34,8 @@ export const MAX_RESPONSES = 92;
 export const WALL_CLOCK_MINUTES = 45;
 /** The study runner ends the session when any usage window is this full. */
 export const UTILIZATION_STOP = 0.9;
+/** A session with no attempt for longer than this is closed before anything else runs (§6). */
+export const SESSION_IDLE_MS = 60 * 60 * 1000;
 
 /** Void rule: more than this many milliseconds with no transcript line while an invocation is open (§6). */
 export const SILENCE_LIMIT_MS = 5 * 60 * 1000;

@@ -256,3 +256,40 @@ describe("--dry-run", () => {
     assert.ok(!fs.existsSync(o.runsRoot));
   });
 });
+
+describe("a session left open by a stop", () => {
+  /** Opening sentinel and slot 1 done, slot 2 stopped by a service error. Returns when the last attempt ended. */
+  async function stopped(voidAt: number) {
+    const o = scratch();
+    const f = fake({
+      attempt: (args, n) => fakeRecord(args, n === voidAt ? { errorResult: { invocation: 1, text: "Claude usage limit reached" }, passAt: null } : {}),
+    });
+    assert.equal(await runStudy(o, f.deps), 1);
+    const ends = judgeRuns(o.runsRoot).all.map((j) => Date.parse(j.attempt.record.endedAt!));
+    return { o: { ...o, maxAttempts: 1 }, end: Math.max(...ends) };
+  }
+  // Records written after the restart are dated just after `now`.
+  const resume = async (o: Parameters<typeof runStudy>[0], now: number) => {
+    let n = 0;
+    const f = fake({ now: () => now, attempt: (args) => fakeRecord(args, { startMs: now + ++n * 1000 }) });
+    assert.equal(await runStudy(o, f.deps), 0, out(f));
+    return f;
+  };
+
+  test("carries on in it within the hour", async () => {
+    const { o, end } = await stopped(3);
+    assert.deepEqual((await resume(o, end + 59 * 60_000)).ran, [key(2), sentinel(2)]);
+  });
+
+  test("closes it and opens a new one after an hour", async () => {
+    const { o, end } = await stopped(3);
+    const f = await resume(o, end + 61 * 60_000);
+    assert.deepEqual(f.ran, [sentinel(2), sentinel(3), key(2), sentinel(4)]);
+    assert.match(out(f), /left open for over an hour/);
+  });
+
+  test("re-runs a void opening sentinel and keeps that session", async () => {
+    const { o, end } = await stopped(1);
+    assert.deepEqual((await resume(o, end + 48 * 3_600_000)).ran, [sentinel(1), key(1), sentinel(2)]);
+  });
+});

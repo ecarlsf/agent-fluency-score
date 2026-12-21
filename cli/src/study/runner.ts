@@ -7,7 +7,7 @@ import type { EventEmitter } from "node:events";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  CATEGORY, MAX_RESPONSES, PINNED_EFFORT, PINNED_MODEL, UTILIZATION_STOP, WALL_CLOCK_MINUTES,
+  CATEGORY, MAX_RESPONSES, PINNED_EFFORT, PINNED_MODEL, SESSION_IDLE_MS, UTILIZATION_STOP, WALL_CLOCK_MINUTES,
 } from "../analysis/constants.js";
 import { readTranscripts, slotKey } from "../analysis/records.js";
 import { checkSchedule, nextAction, type NextAction, type Schedule, type SlotState } from "../analysis/schedule.js";
@@ -63,12 +63,17 @@ const label = (a: Run) => ("slot" in a ? `slot ${a.slot.slot}` : `sentinel ${a.s
 /**
  * The next action for the records as they are. A record still "running" is treated as void: this runner holds the
  * lock and has no child of its own at this point, so no harness process is running it and it crashed.
+ *
+ * A session that a stop left open and idle for over an hour is closed first: its sentinels should bracket one stretch
+ * of running, not two. Checked every time, so a void sentinel is re-run before the question comes up again.
  */
-function decide(schedule: Schedule, runsRoot: string, endSession: boolean) {
+function decide(schedule: Schedule, runsRoot: string, endSession: boolean, nowMs: number) {
   const judged = judgeRuns(runsRoot);
+  const last = Math.max(...judged.all.map(({ attempt: { record: r } }) => Date.parse(r.endedAt ?? r.startedAt)));
+  const idle = nowMs - last > SESSION_IDLE_MS;
   const states = slotStates(schedule, judged);
   const crashed = (s: SlotState): SlotState => (s.state === "running" ? { ...s, state: "void" } : s);
-  return { judged, action: nextAction(schedule, states.slots.map(crashed), states.sentinels.map(crashed), endSession) };
+  return { judged, idle, action: nextAction(schedule, states.slots.map(crashed), states.sentinels.map(crashed), endSession || idle) };
 }
 
 const latestAt = (judged: Judged, tool: string, task: number, rep: number): JudgedAttempt | undefined =>
@@ -136,9 +141,9 @@ export async function runStudy(o: StudyOptions, d: StudyDeps): Promise<number> {
   if (o.dryRun) {
     for (const p of found) d.log(`A real run would refuse: ${p}`);
     if (checkSchedule(schedule).length) return 1;
-    let { judged, action } = decide(schedule, o.runsRoot, false);
+    let { judged, action } = decide(schedule, o.runsRoot, false, d.now());
     const full = usageFull(judged, d.now());
-    if (full) { d.log(`The session would end: ${full}.`); action = decide(schedule, o.runsRoot, true).action; }
+    if (full) { d.log(`The session would end: ${full}.`); action = decide(schedule, o.runsRoot, true, d.now()).action; }
     if (action.kind === "done" || action.kind === "wait" || (full && action.kind === "open_session")) {
       d.log("Nothing to run.");
       return 0;
@@ -190,10 +195,12 @@ export async function runStudy(o: StudyOptions, d: StudyDeps): Promise<number> {
       if (o.maxAttempts !== undefined && attempts >= o.maxAttempts) ending ??= "--max-attempts reached";
       if (o.maxHours !== undefined && d.now() - startedAt >= o.maxHours * 3_600_000) ending ??= "--max-hours reached";
       ending ??= usageFull(judgeRuns(o.runsRoot), d.now());
-      const { judged, action } = decide(schedule, o.runsRoot, ending !== null);
+      const { judged, action, idle } = decide(schedule, o.runsRoot, ending !== null, d.now());
       if (action.kind === "done") { d.log(action.message); return 0; }
       if (action.kind === "wait") return stop(action.message, "Check the records."); // unreachable: none is "running" here
       if (ending !== null && action.kind === "open_session") { d.log(`Session ended: ${ending}. Run the same command again to continue.`); return 0; }
+
+      if (ending === null && idle && action.kind === "close_session") d.log("\nThe last session was left open for over an hour. Closing it before a new one opens.");
 
       const t = target(action);
       const before = latestAt(judged, t.tool, t.task, t.rep)?.attempt.record.attemptId;
