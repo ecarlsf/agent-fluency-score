@@ -51,7 +51,7 @@ That result cannot be trusted as it stands:
 | Tasks | 5 (§4) |
 | Repetitions | 5 per (tool, task) |
 | Attempts | 4 × 5 × 5 = 100, plus sentinels (§6) |
-| Agent | Claude Code 2.1.323, `claude-opus-5-5`, one fixed reasoning-effort setting |
+| Agent | Claude Code 2.1.323, `claude-opus-5-5`, reasoning effort `high`, passed explicitly on every invocation |
 | Starter app | `orm-starter-app` (Next.js 14.2, mock data, no ORM), cleaned as in §7 |
 | Tool versions | Whatever npm resolves as of the freeze date, recorded per attempt. **[verify]** that npm's date cutoff works, including for `npx`; if not, versions are recorded and the spread is reported |
 | Time zone | UTC for the agent, the setup script, the build, the app and the database server. Off UTC, some tools return wrong dates and others do not (`docs/CONTRACTS.md` §9) |
