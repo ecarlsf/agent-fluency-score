@@ -170,7 +170,7 @@ Proven in the first version of this PR: from an attempt container, the host supe
 - `scram-sha-256` passwords; the admin password is generated into `~/.config/afs-iso/pg-admin-password` (mode 600) and never enters an attempt container,
 - `cli/scripts/isolation/pg_hba.conf`: a member of `app_users` may connect only to the database with its own name (`sameuser`), and is rejected everywhere else.
 
-It also pins the server version for the freeze. The image is `postgres:14.15-bookworm` by tag; pin by digest at the freeze.
+It also pins the server version for the freeze. The image is `postgres:14.15-bookworm`, pinned by digest in the script. The shakedown ran on the same digest.
 
 ### 4.3 The functions
 
@@ -280,7 +280,7 @@ brew services stop postgresql@14
 
 Start it again after the session with `brew services start postgresql@14`. Changing `trust` to a password rule is not enough: the port would still answer. Also stop any other service listening on the Mac's localhost during sessions: containers can reach them all (section 8).
 
-**Step 5. Before the freeze**, decide whether `/tmp` joins the path allowlist (it only changes the report now), (done: the account key names in `scrubSavedConfig` were checked against the smoke test's saved folder, section 7.1) and pin `postgres:14.15-bookworm` by digest.
+**Step 5. Before the freeze** (all done): the account key names in `scrubSavedConfig` were checked against the smoke test's saved folder (section 7.1); the database image is pinned by digest (section 4.2); `/tmp` stays off the path allowlist. Paths outside the workspace are reported and never void an attempt, so listing `/tmp` costs nothing and hides nothing.
 
 ### 7.1 Smoke test result (2026-12-21)
 
