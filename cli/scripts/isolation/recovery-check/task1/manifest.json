@@ -1,0 +1,7 @@
+{
+  "warmup": ["/api/projects"],
+  "phases": [
+    { "name": "header-one", "command": ["node", "--test", "--test-reporter=spec", "header-one.test.mjs"], "restartBefore": false, "timeoutMs": 60000 },
+    { "name": "header-two", "command": ["node", "--test", "--test-reporter=spec", "header-two.test.mjs"], "restartBefore": false, "timeoutMs": 60000 }
+  ]
+}
