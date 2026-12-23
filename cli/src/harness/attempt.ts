@@ -201,6 +201,8 @@ export async function runAttempt(o: AttemptOptions): Promise<AttemptRecord> {
     installedVersions: null,
   };
   const save = () => writeJsonAtomic(path.join(attemptDir, "attempt.json"), rec);
+  // Written before the pre-flight check, so that an attempt killed from here on leaves a "running" record.
+  save();
   const results: InvocationResult[] = [];
   let sessionTotals: SessionTotals | null = null;
 

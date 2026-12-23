@@ -1,0 +1,708 @@
+{
+  "format": 1,
+  "seed": 20261222,
+  "category": "orm",
+  "generator": "cli/src/analysis/schedule.ts makeSchedule (xoshiro128** seeded by splitmix32, Fisher-Yates per block)",
+  "slots": [
+    {
+      "slot": 1,
+      "block": 1,
+      "tool": "typeorm",
+      "task": 5,
+      "rep": 1
+    },
+    {
+      "slot": 2,
+      "block": 1,
+      "tool": "typeorm",
+      "task": 1,
+      "rep": 1
+    },
+    {
+      "slot": 3,
+      "block": 1,
+      "tool": "drizzle",
+      "task": 1,
+      "rep": 1
+    },
+    {
+      "slot": 4,
+      "block": 1,
+      "tool": "typeorm",
+      "task": 4,
+      "rep": 1
+    },
+    {
+      "slot": 5,
+      "block": 1,
+      "tool": "drizzle",
+      "task": 5,
+      "rep": 1
+    },
+    {
+      "slot": 6,
+      "block": 1,
+      "tool": "prisma",
+      "task": 5,
+      "rep": 1
+    },
+    {
+      "slot": 7,
+      "block": 1,
+      "tool": "typeorm",
+      "task": 2,
+      "rep": 1
+    },
+    {
+      "slot": 8,
+      "block": 1,
+      "tool": "prisma",
+      "task": 4,
+      "rep": 1
+    },
+    {
+      "slot": 9,
+      "block": 1,
+      "tool": "kysely",
+      "task": 1,
+      "rep": 1
+    },
+    {
+      "slot": 10,
+      "block": 1,
+      "tool": "kysely",
+      "task": 4,
+      "rep": 1
+    },
+    {
+      "slot": 11,
+      "block": 1,
+      "tool": "drizzle",
+      "task": 2,
+      "rep": 1
+    },
+    {
+      "slot": 12,
+      "block": 1,
+      "tool": "prisma",
+      "task": 2,
+      "rep": 1
+    },
+    {
+      "slot": 13,
+      "block": 1,
+      "tool": "prisma",
+      "task": 1,
+      "rep": 1
+    },
+    {
+      "slot": 14,
+      "block": 1,
+      "tool": "kysely",
+      "task": 2,
+      "rep": 1
+    },
+    {
+      "slot": 15,
+      "block": 1,
+      "tool": "prisma",
+      "task": 3,
+      "rep": 1
+    },
+    {
+      "slot": 16,
+      "block": 1,
+      "tool": "drizzle",
+      "task": 4,
+      "rep": 1
+    },
+    {
+      "slot": 17,
+      "block": 1,
+      "tool": "kysely",
+      "task": 5,
+      "rep": 1
+    },
+    {
+      "slot": 18,
+      "block": 1,
+      "tool": "typeorm",
+      "task": 3,
+      "rep": 1
+    },
+    {
+      "slot": 19,
+      "block": 1,
+      "tool": "kysely",
+      "task": 3,
+      "rep": 1
+    },
+    {
+      "slot": 20,
+      "block": 1,
+      "tool": "drizzle",
+      "task": 3,
+      "rep": 1
+    },
+    {
+      "slot": 21,
+      "block": 2,
+      "tool": "typeorm",
+      "task": 3,
+      "rep": 2
+    },
+    {
+      "slot": 22,
+      "block": 2,
+      "tool": "prisma",
+      "task": 4,
+      "rep": 2
+    },
+    {
+      "slot": 23,
+      "block": 2,
+      "tool": "prisma",
+      "task": 2,
+      "rep": 2
+    },
+    {
+      "slot": 24,
+      "block": 2,
+      "tool": "prisma",
+      "task": 1,
+      "rep": 2
+    },
+    {
+      "slot": 25,
+      "block": 2,
+      "tool": "drizzle",
+      "task": 5,
+      "rep": 2
+    },
+    {
+      "slot": 26,
+      "block": 2,
+      "tool": "kysely",
+      "task": 3,
+      "rep": 2
+    },
+    {
+      "slot": 27,
+      "block": 2,
+      "tool": "drizzle",
+      "task": 3,
+      "rep": 2
+    },
+    {
+      "slot": 28,
+      "block": 2,
+      "tool": "kysely",
+      "task": 5,
+      "rep": 2
+    },
+    {
+      "slot": 29,
+      "block": 2,
+      "tool": "kysely",
+      "task": 4,
+      "rep": 2
+    },
+    {
+      "slot": 30,
+      "block": 2,
+      "tool": "typeorm",
+      "task": 1,
+      "rep": 2
+    },
+    {
+      "slot": 31,
+      "block": 2,
+      "tool": "drizzle",
+      "task": 2,
+      "rep": 2
+    },
+    {
+      "slot": 32,
+      "block": 2,
+      "tool": "kysely",
+      "task": 1,
+      "rep": 2
+    },
+    {
+      "slot": 33,
+      "block": 2,
+      "tool": "prisma",
+      "task": 3,
+      "rep": 2
+    },
+    {
+      "slot": 34,
+      "block": 2,
+      "tool": "typeorm",
+      "task": 5,
+      "rep": 2
+    },
+    {
+      "slot": 35,
+      "block": 2,
+      "tool": "prisma",
+      "task": 5,
+      "rep": 2
+    },
+    {
+      "slot": 36,
+      "block": 2,
+      "tool": "drizzle",
+      "task": 4,
+      "rep": 2
+    },
+    {
+      "slot": 37,
+      "block": 2,
+      "tool": "typeorm",
+      "task": 4,
+      "rep": 2
+    },
+    {
+      "slot": 38,
+      "block": 2,
+      "tool": "drizzle",
+      "task": 1,
+      "rep": 2
+    },
+    {
+      "slot": 39,
+      "block": 2,
+      "tool": "typeorm",
+      "task": 2,
+      "rep": 2
+    },
+    {
+      "slot": 40,
+      "block": 2,
+      "tool": "kysely",
+      "task": 2,
+      "rep": 2
+    },
+    {
+      "slot": 41,
+      "block": 3,
+      "tool": "kysely",
+      "task": 5,
+      "rep": 3
+    },
+    {
+      "slot": 42,
+      "block": 3,
+      "tool": "prisma",
+      "task": 5,
+      "rep": 3
+    },
+    {
+      "slot": 43,
+      "block": 3,
+      "tool": "kysely",
+      "task": 4,
+      "rep": 3
+    },
+    {
+      "slot": 44,
+      "block": 3,
+      "tool": "prisma",
+      "task": 4,
+      "rep": 3
+    },
+    {
+      "slot": 45,
+      "block": 3,
+      "tool": "drizzle",
+      "task": 4,
+      "rep": 3
+    },
+    {
+      "slot": 46,
+      "block": 3,
+      "tool": "typeorm",
+      "task": 5,
+      "rep": 3
+    },
+    {
+      "slot": 47,
+      "block": 3,
+      "tool": "drizzle",
+      "task": 2,
+      "rep": 3
+    },
+    {
+      "slot": 48,
+      "block": 3,
+      "tool": "prisma",
+      "task": 1,
+      "rep": 3
+    },
+    {
+      "slot": 49,
+      "block": 3,
+      "tool": "typeorm",
+      "task": 3,
+      "rep": 3
+    },
+    {
+      "slot": 50,
+      "block": 3,
+      "tool": "prisma",
+      "task": 3,
+      "rep": 3
+    },
+    {
+      "slot": 51,
+      "block": 3,
+      "tool": "kysely",
+      "task": 1,
+      "rep": 3
+    },
+    {
+      "slot": 52,
+      "block": 3,
+      "tool": "kysely",
+      "task": 2,
+      "rep": 3
+    },
+    {
+      "slot": 53,
+      "block": 3,
+      "tool": "kysely",
+      "task": 3,
+      "rep": 3
+    },
+    {
+      "slot": 54,
+      "block": 3,
+      "tool": "drizzle",
+      "task": 1,
+      "rep": 3
+    },
+    {
+      "slot": 55,
+      "block": 3,
+      "tool": "typeorm",
+      "task": 4,
+      "rep": 3
+    },
+    {
+      "slot": 56,
+      "block": 3,
+      "tool": "drizzle",
+      "task": 3,
+      "rep": 3
+    },
+    {
+      "slot": 57,
+      "block": 3,
+      "tool": "typeorm",
+      "task": 2,
+      "rep": 3
+    },
+    {
+      "slot": 58,
+      "block": 3,
+      "tool": "typeorm",
+      "task": 1,
+      "rep": 3
+    },
+    {
+      "slot": 59,
+      "block": 3,
+      "tool": "prisma",
+      "task": 2,
+      "rep": 3
+    },
+    {
+      "slot": 60,
+      "block": 3,
+      "tool": "drizzle",
+      "task": 5,
+      "rep": 3
+    },
+    {
+      "slot": 61,
+      "block": 4,
+      "tool": "kysely",
+      "task": 3,
+      "rep": 4
+    },
+    {
+      "slot": 62,
+      "block": 4,
+      "tool": "kysely",
+      "task": 4,
+      "rep": 4
+    },
+    {
+      "slot": 63,
+      "block": 4,
+      "tool": "prisma",
+      "task": 1,
+      "rep": 4
+    },
+    {
+      "slot": 64,
+      "block": 4,
+      "tool": "drizzle",
+      "task": 3,
+      "rep": 4
+    },
+    {
+      "slot": 65,
+      "block": 4,
+      "tool": "kysely",
+      "task": 5,
+      "rep": 4
+    },
+    {
+      "slot": 66,
+      "block": 4,
+      "tool": "drizzle",
+      "task": 5,
+      "rep": 4
+    },
+    {
+      "slot": 67,
+      "block": 4,
+      "tool": "drizzle",
+      "task": 1,
+      "rep": 4
+    },
+    {
+      "slot": 68,
+      "block": 4,
+      "tool": "prisma",
+      "task": 4,
+      "rep": 4
+    },
+    {
+      "slot": 69,
+      "block": 4,
+      "tool": "prisma",
+      "task": 3,
+      "rep": 4
+    },
+    {
+      "slot": 70,
+      "block": 4,
+      "tool": "typeorm",
+      "task": 3,
+      "rep": 4
+    },
+    {
+      "slot": 71,
+      "block": 4,
+      "tool": "typeorm",
+      "task": 2,
+      "rep": 4
+    },
+    {
+      "slot": 72,
+      "block": 4,
+      "tool": "typeorm",
+      "task": 5,
+      "rep": 4
+    },
+    {
+      "slot": 73,
+      "block": 4,
+      "tool": "kysely",
+      "task": 2,
+      "rep": 4
+    },
+    {
+      "slot": 74,
+      "block": 4,
+      "tool": "drizzle",
+      "task": 4,
+      "rep": 4
+    },
+    {
+      "slot": 75,
+      "block": 4,
+      "tool": "prisma",
+      "task": 5,
+      "rep": 4
+    },
+    {
+      "slot": 76,
+      "block": 4,
+      "tool": "typeorm",
+      "task": 1,
+      "rep": 4
+    },
+    {
+      "slot": 77,
+      "block": 4,
+      "tool": "drizzle",
+      "task": 2,
+      "rep": 4
+    },
+    {
+      "slot": 78,
+      "block": 4,
+      "tool": "prisma",
+      "task": 2,
+      "rep": 4
+    },
+    {
+      "slot": 79,
+      "block": 4,
+      "tool": "kysely",
+      "task": 1,
+      "rep": 4
+    },
+    {
+      "slot": 80,
+      "block": 4,
+      "tool": "typeorm",
+      "task": 4,
+      "rep": 4
+    },
+    {
+      "slot": 81,
+      "block": 5,
+      "tool": "typeorm",
+      "task": 2,
+      "rep": 5
+    },
+    {
+      "slot": 82,
+      "block": 5,
+      "tool": "drizzle",
+      "task": 2,
+      "rep": 5
+    },
+    {
+      "slot": 83,
+      "block": 5,
+      "tool": "kysely",
+      "task": 4,
+      "rep": 5
+    },
+    {
+      "slot": 84,
+      "block": 5,
+      "tool": "typeorm",
+      "task": 1,
+      "rep": 5
+    },
+    {
+      "slot": 85,
+      "block": 5,
+      "tool": "kysely",
+      "task": 3,
+      "rep": 5
+    },
+    {
+      "slot": 86,
+      "block": 5,
+      "tool": "drizzle",
+      "task": 1,
+      "rep": 5
+    },
+    {
+      "slot": 87,
+      "block": 5,
+      "tool": "kysely",
+      "task": 5,
+      "rep": 5
+    },
+    {
+      "slot": 88,
+      "block": 5,
+      "tool": "drizzle",
+      "task": 5,
+      "rep": 5
+    },
+    {
+      "slot": 89,
+      "block": 5,
+      "tool": "kysely",
+      "task": 2,
+      "rep": 5
+    },
+    {
+      "slot": 90,
+      "block": 5,
+      "tool": "prisma",
+      "task": 1,
+      "rep": 5
+    },
+    {
+      "slot": 91,
+      "block": 5,
+      "tool": "typeorm",
+      "task": 4,
+      "rep": 5
+    },
+    {
+      "slot": 92,
+      "block": 5,
+      "tool": "prisma",
+      "task": 2,
+      "rep": 5
+    },
+    {
+      "slot": 93,
+      "block": 5,
+      "tool": "kysely",
+      "task": 1,
+      "rep": 5
+    },
+    {
+      "slot": 94,
+      "block": 5,
+      "tool": "drizzle",
+      "task": 3,
+      "rep": 5
+    },
+    {
+      "slot": 95,
+      "block": 5,
+      "tool": "drizzle",
+      "task": 4,
+      "rep": 5
+    },
+    {
+      "slot": 96,
+      "block": 5,
+      "tool": "prisma",
+      "task": 3,
+      "rep": 5
+    },
+    {
+      "slot": 97,
+      "block": 5,
+      "tool": "typeorm",
+      "task": 3,
+      "rep": 5
+    },
+    {
+      "slot": 98,
+      "block": 5,
+      "tool": "prisma",
+      "task": 4,
+      "rep": 5
+    },
+    {
+      "slot": 99,
+      "block": 5,
+      "tool": "typeorm",
+      "task": 5,
+      "rep": 5
+    },
+    {
+      "slot": 100,
+      "block": 5,
+      "tool": "prisma",
+      "task": 5,
+      "rep": 5
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts the study's dedicated PostgreSQL server in a container.
-#   - Image pinned to PostgreSQL 14.15.
+#   - Image pinned by digest (PostgreSQL 14.15).
 #   - Timezone: UTC for the server, its logs and new sessions (stated here,
 #     not left to the image default). Pre-flight checks it.
 #   - Port published on 127.0.0.1 only, for the harness on the host.
@@ -15,7 +15,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 NAME="${AFS_ISO_PG_NAME:-appdb}"
 NETWORK="${AFS_ISO_NETWORK:-appnet}"
 PORT="${AFS_ISO_PG_PORT:-55432}"
-IMAGE="postgres:14.15-bookworm"
+IMAGE="postgres:14.15-bookworm@sha256:2a453914efff6156786247b2399e6f9f18d7fc37e1ca5574a23aba172cf37d3e"
 PWFILE="${AFS_ISO_PG_PASSWORD_FILE:-$HOME/.config/afs-iso/pg-admin-password}"
 if [ ! -s "$PWFILE" ]; then
   mkdir -p "$(dirname "$PWFILE")"; (umask 077; openssl rand -hex 24 > "$PWFILE")

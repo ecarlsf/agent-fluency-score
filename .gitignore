@@ -24,3 +24,6 @@ runs/**/.env
 orm-starter-app/.env
 orm-starter-app/node_modules/
 orm-starter-app/.next/
+
+# Study runner lock
+.study.lock

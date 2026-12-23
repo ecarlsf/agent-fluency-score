@@ -19,6 +19,49 @@ npx tsx src/index.ts attempt -c orm -t drizzle --task 1 --rep 1 \
 
 One attempt is one (tool, task, repetition): a new workspace, a new database named from the attempt id, a new agent session. After the agent's first response the harness runs the verification procedure. If it fails, the failure output goes through `cleanFailureOutput` and is sent back in the same session, up to 3 times.
 
+## The study runner
+
+It works through the schedule, one `attempt` at a time.
+
+```bash
+cd cli
+npx tsx src/index.ts study --schedule ../runs/v2/schedule.json \
+  --tests-dir /path/to/tests --work-root /path/outside/the/repo \
+  [--runs-root ../runs/v2] [--max-attempts N] [--max-hours H] [--dry-run]
+```
+
+The session rule picks each attempt (`ANALYSIS.md`). The runner does not keep its own state. It reads the records each time. Model, effort, response cap and wall clock are fixed in `src/analysis/constants.ts`.
+
+It will not start if the schedule is unsound, tracked files are uncommitted, `CLAUDE_CODE_OAUTH_TOKEN` is unset, the work root is inside the repository, the tests folder is missing, or another runner holds `<runs-root>/.study.lock`. It warns if containers other than `appdb` are running. `--dry-run` shows the next attempt and its command. It runs nothing.
+
+**The whole study** is `cli/scripts/study.sh`. It runs the command above in sessions of 10 scheduled attempts until all 100 slots are valid. It only runs on the tag `v2-freeze`. When a usage window is full, it waits and tries again every 10 minutes. Ctrl-C finishes the running attempt, closes the session and ends the script.
+
+```bash
+cd cli
+CLAUDE_CODE_OAUTH_TOKEN=... scripts/study.sh /path/to/tests /path/outside/the/repo
+```
+
+It keeps the log in the work root and stops the machine from idling to sleep. If you use the `study` command directly, do both yourself, as below.
+
+Start it from a separate terminal window, not a terminal panel inside another app. In the rehearsal, restarting the app that held the panel killed the runner and the attempt. Keep a copy of the output: add `2>&1 | tee -i -a <log file outside the repository>`. The `-i` keeps the log alive through Ctrl-C. On a Mac, put `caffeinate -i` in front so the machine does not sleep.
+
+**It ends the session** with the closing sentinel, then exits 0:
+
+- after `--max-attempts` scheduled attempts (sentinels do not count; re-runs do);
+- after `--max-hours`, once the running attempt is done;
+- when all 100 slots are valid;
+- on Ctrl-C, after the running attempt;
+- when the last `rate_limit_event` shows a usage window at 0.90 or more. No new session opens until that window resets.
+
+**It stops at once**, with no closing sentinel and a non-zero exit:
+
+- on a rate-limit or service void;
+- on a harness error, including a failed pre-flight;
+- after two void attempts in a row;
+- on a second Ctrl-C, which also kills the running attempt.
+
+Fix the cause and run the same command again. Within an hour of the last attempt, the runner carries on in the same session. After that it closes the old session with its sentinel and opens a new one. An attempt that was cut off still says `running`. The runner removes its containers and runs it again. Its database and work folder stay behind. Other attempts cannot read them. Do not run `attempt` by hand while the runner is running. Commit the records when the study is over, not between sessions: a re-run moves the old record, and the runner will not start while a tracked file has changed.
+
 ## Isolation
 
 The harness takes everything environment-specific from the `Isolation` interface in `src/harness/isolation.ts`. Two implementations exist:

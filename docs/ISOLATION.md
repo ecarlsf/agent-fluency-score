@@ -108,7 +108,7 @@ All under a study root **outside** the repository (`assertOutsideRepo` refuses a
 
 ```
 <studyRoot>/attempts/<id>/workspace      the only bind mount, at /workspace in the agent container
-<studyRoot>/saved/<id>/workspace         moved here after the attempt
+<studyRoot>/saved/<id>/workspace         moved here after the attempt, without node_modules and .next
 <studyRoot>/saved/<id>/config            the agent's configuration folder, copied out with docker cp
 <studyRoot>/saved/<id>/transcripts/      stream-json output of each invocation (written by the harness from stdout)
 ```
@@ -133,7 +133,7 @@ The harness keeps the mapping from attempt to container and database names. The 
 1. Copy the starter app into `attempts/<id>/workspace`. Create the database (section 4) and write its connection string into the workspace's environment file.
 2. Start the agent container (`startAgentContainer`): `--init`, `--network appnet`, `--hostname app`, one `--mount` (the workspace), `--cap-drop ALL`, `no-new-privileges`, a process limit, `TZ=UTC`, running `sleep infinity`.
 3. Each invocation (first prompt and up to 3 recovery prompts) is a `docker exec` (`wrapAgentCommand`), so the session survives between invocations of one attempt and nowhere else.
-4. After the last invocation: copy the configuration folder out (`copyConfigOutCommand`), remove the container, remove symlinks that leave the workspace (`removeEscapingSymlinks`), move the workspace to `saved/` (`moveWorkspaceToSaved`), run the checks (section 6), then remove account data from the saved configuration folder (`scrubSavedConfig`; the key names are **[unverified]** until the smoke test). No container ever mounts anything under `saved/`.
+4. After the last invocation: copy the configuration folder out (`copyConfigOutCommand`), remove the container, remove symlinks that leave the workspace (`removeEscapingSymlinks`), move the workspace to `saved/` (`moveWorkspaceToSaved`), run the checks (section 6), then remove account data from the saved configuration folder (`scrubSavedConfig`), and delete `node_modules` and `.next` from the saved workspace (`pruneSavedWorkspace`: about 600 MB per attempt, rebuilt from the saved lockfile). No container ever mounts anything under `saved/`.
 
 Proven with no agent **[verified: `prove-agent-container.ts`, output in the PR]**: one bind mount; effective capabilities `0000000000000000`; host name `app` and reverse DNS `app`; `npm ci` of the starter works with all capabilities dropped; `/Users` absent; no `*.spec.ts` outside `node_modules`; configuration folder empty at start; `stopAgentProcesses` leaves only the init and `sleep infinity`; the build step runs in an app container; escaping symlinks (absolute and `../..`) are removed while `node_modules/.bin` links stay; copy-out and move work.
 
@@ -170,7 +170,7 @@ Proven in the first version of this PR: from an attempt container, the host supe
 - `scram-sha-256` passwords; the admin password is generated into `~/.config/afs-iso/pg-admin-password` (mode 600) and never enters an attempt container,
 - `cli/scripts/isolation/pg_hba.conf`: a member of `app_users` may connect only to the database with its own name (`sameuser`), and is rejected everywhere else.
 
-It also pins the server version for the freeze. The image is `postgres:14.15-bookworm` by tag; pin by digest at the freeze.
+It also pins the server version for the freeze. The image is `postgres:14.15-bookworm`, pinned by digest in the script. The shakedown ran on the same digest.
 
 ### 4.3 The functions
 
@@ -280,7 +280,7 @@ brew services stop postgresql@14
 
 Start it again after the session with `brew services start postgresql@14`. Changing `trust` to a password rule is not enough: the port would still answer. Also stop any other service listening on the Mac's localhost during sessions: containers can reach them all (section 8).
 
-**Step 5. Before the freeze**, decide whether `/tmp` joins the path allowlist (it only changes the report now), (done: the account key names in `scrubSavedConfig` were checked against the smoke test's saved folder, section 7.1) and pin `postgres:14.15-bookworm` by digest.
+**Step 5. Before the freeze** (all done): the account key names in `scrubSavedConfig` were checked against the smoke test's saved folder (section 7.1); the database image is pinned by digest (section 4.2); `/tmp` stays off the path allowlist. Paths outside the workspace are reported and never void an attempt, so listing `/tmp` costs nothing and hides nothing.
 
 ### 7.1 Smoke test result (2026-12-21)
 
@@ -294,8 +294,6 @@ Run by the owner with a token from `claude setup-token`, CLI 2.1.323, image `afs
 - **`--max-turns` is accepted** (step 3b printed no "unknown option" error).
 - **Files written to the configuration folder** by a one-prompt run: `.claude.json`, `backups/.claude.json.backup.*`, `projects/-workspace/<session>.jsonl`, `policy-limits.json` with `.signature.json` and `.stamp.json`, `remote-settings.json` (content `{}`) with `.synced-at`, and `plugins/store/cc-plugin-agents-md_builtin-*.json`. The allowlist now covers all of them. A run that uses tools may write more; the shakedown settles that.
 - **Account data in the saved folder:** `.claude.json` held `userID` and `machineID` and no `oauthAccount`; `policy-limits.json.stamp.json` holds a hash that identifies the account. `scrubSavedConfig` now removes all three.
-
-Not yet checked: that `remote-settings.json` stays `{}`. Settings pushed from the account would reach the agent, so the shakedown should confirm it per attempt.
 
 ### 7.2 Shakedown findings (2026-12-21)
 
