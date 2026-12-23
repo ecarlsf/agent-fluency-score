@@ -140,7 +140,7 @@ Every rule here is applied by a script that is frozen with the design. The opera
 - The 100 attempts run in 5 blocks. Each block contains every (tool, task) pair once, in random order.
 - The seed and the resulting order are committed before the first attempt.
 
-**Sentinel.** Every running session starts and ends with the same fixed attempt (Drizzle, task 1). Sentinels are not part of the analysis. A session is flagged if either sentinel's cost is below half or above twice the median of all sentinels. Flagged sessions are listed, and the analysis is repeated without them (§9).
+**Sentinel.** Every running session starts and ends with the same fixed attempt (Drizzle, task 1). If a stop leaves a session open with no attempt for over an hour, it is closed with its sentinel before a new session opens. Sentinels are not part of the analysis. A session is flagged if either sentinel's cost is below half or above twice the median of all sentinels. Flagged sessions are listed, and the analysis is repeated without them (§9).
 
 **Voids.** An attempt is voided, by script, if any of these holds:
 
