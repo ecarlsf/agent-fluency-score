@@ -197,6 +197,21 @@ program
   });
 
 program
+  .command("study")
+  .description("Work through a study schedule, one attempt at a time")
+  .requiredOption("--schedule <file>", "schedule.json of the study")
+  .requiredOption("--tests-dir <path>", "directory with task<N>/manifest.json test suites")
+  .requiredOption("--work-root <path>", "directory for workspaces; must be outside the repo")
+  .option("--runs-root <path>", "where attempt logs go (default <repo>/runs/v2)")
+  .option("--max-attempts <n>", "end the session after this many scheduled attempts")
+  .option("--max-hours <h>", "end the session after this many hours")
+  .option("--dry-run", "print the next attempt and run nothing", false)
+  .action(async (opts) => {
+    const { runStudyCommand } = await import("./study/cli.js");
+    process.exitCode = await runStudyCommand(opts, defaultRoot);
+  });
+
+program
   .command("list")
   .description("List available categories and tools")
   .action(() => {
