@@ -1,10 +1,10 @@
 # Agent Fluency Score v2 — Study Design
 
-Status: **draft for approval**. Once approved, this replaces `BENCHMARK_PROTOCOL.md` (v0.1) as the governing document.
+Status: **frozen**. The tag `v2-freeze` marks the exact text, and `FREEZE.md` lists everything fixed with it. This replaces `BENCHMARK_PROTOCOL.md` (v0.1) as the governing document.
 
 This is a plan for one study, not a benchmark or a ranking. v1.0 suggested that one ORM costs an AI coding agent far more than its peers. This study tests whether that gap exists today, under controlled conditions. A wider benchmark is only worth building if it does (§14).
 
-Items marked **[verify]** depend on a fact not yet checked. They are settled during the shakedown (§10), before the design is frozen.
+Facts the design depended on were checked during the shakedown (§10), before the freeze. None is left open.
 
 ---
 
@@ -138,7 +138,9 @@ Every rule here is applied by a script that is frozen with the design. The opera
 **Order.**
 
 - The 100 attempts run in 5 blocks. Each block contains every (tool, task) pair once, in random order.
-- The seed and the resulting order are committed before the first attempt.
+- The seed is the date of the freeze written as a number. One order is generated from it. Both are committed before the first attempt.
+
+**Sessions.** A running session holds 10 scheduled attempts, so there are about 10 sessions. A session can be shorter if it is stopped early.
 
 **Sentinel.** Every running session starts and ends with the same fixed attempt (Drizzle, task 1). If a stop leaves a session open with no attempt for over an hour, it is closed with its sentinel before a new session opens. Sentinels are not part of the analysis. A session is flagged if either sentinel's cost is below half or above twice the median of all sentinels. Flagged sessions are listed, and the analysis is repeated without them (§9).
 
@@ -235,7 +237,7 @@ Everything in this section is fixed at the freeze, as a committed script.
 ## 10. Order of work and the freeze
 
 1. **Build.** Harness changes (§5–§8), corrected tests, reference apps, broken solutions, the scripts for order, voids and analysis.
-2. **Shakedown, on Drizzle only.** Five attempts on task 5 and one on each other task. This checks the harness, settles the **[verify]** items and sets the response cap by the rule in §8. TypeORM is not run before the freeze, so no setting can be tuned with its behaviour in view. Shakedown data is never analysed or published as results.
+2. **Shakedown, on Drizzle only.** Five attempts on task 5 and one on each other task. This checks the harness, settles the open facts and sets the response cap by the rule in §8. TypeORM is not run before the freeze, so no setting can be tuned with its behaviour in view. Shakedown data is never analysed or published as results.
 3. **Freeze.** The following are committed and tagged:
    - this document, the prompts and the seed data file
    - the tests (by hash; they stay private until the runs are done)
@@ -266,7 +268,7 @@ Anything changed after the freeze is listed in the report as a deviation, with t
 - Study runs use a work folder outside any home folder, so the records do not hold the author's username. This was checked on the shakedown records. All records are searched again for usernames, email addresses and computer names before release.
 - The author cites this project professionally. The report says so.
 - Maintainers are told when the report is published. Corrections are handled as dated errata.
-- **[verify]** before any run: that the agent's subscription terms allow this use and the publishing of its outputs. The author checks this.
+- The author checked before the freeze that the agent's subscription terms allow this use and the publishing of its outputs.
 
 ## 13. Limits, to be published with the result
 

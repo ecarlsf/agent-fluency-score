@@ -34,6 +34,15 @@ The session rule picks each attempt (`ANALYSIS.md`). The runner does not keep it
 
 It will not start if the schedule is unsound, tracked files are uncommitted, `CLAUDE_CODE_OAUTH_TOKEN` is unset, the work root is inside the repository, the tests folder is missing, or another runner holds `<runs-root>/.study.lock`. It warns if containers other than `appdb` are running. `--dry-run` shows the next attempt and its command. It runs nothing.
 
+**The whole study** is `cli/scripts/study.sh`. It runs the command above in sessions of 10 scheduled attempts until all 100 slots are valid. It only runs on the tag `v2-freeze`. When a usage window is full, it waits and tries again every 10 minutes. Ctrl-C finishes the running attempt, closes the session and ends the script.
+
+```bash
+cd cli
+CLAUDE_CODE_OAUTH_TOKEN=... scripts/study.sh /path/to/tests /path/outside/the/repo
+```
+
+It keeps the log in the work root and stops the machine from idling to sleep. If you use the `study` command directly, do both yourself, as below.
+
 Start it from a separate terminal window, not a terminal panel inside another app. In the rehearsal, restarting the app that held the panel killed the runner and the attempt. Keep a copy of the output: add `2>&1 | tee -i -a <log file outside the repository>`. The `-i` keeps the log alive through Ctrl-C. On a Mac, put `caffeinate -i` in front so the machine does not sleep.
 
 **It ends the session** with the closing sentinel, then exits 0:
