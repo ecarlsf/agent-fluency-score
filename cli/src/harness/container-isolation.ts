@@ -11,7 +11,7 @@ import path from "node:path";
 import pg from "pg";
 import {
   AGENT_IMAGE, attemptPaths, cleanFailureOutput, copyConfigOutCommand, CONTAINER_HOME, CONTAINER_WORKSPACE,
-  dropAttemptDatabase, listConfigCommand, moveWorkspaceToSaved, parseTranscript, preflight,
+  dropAttemptDatabase, listConfigCommand, moveWorkspaceToSaved, parseTranscript, preflight, pruneSavedWorkspace,
   provisionAttemptDatabase, removeContainerCommand, removeEscapingSymlinks, resetAttemptDatabase,
   runIsolationChecks, scrubSavedConfig, snapshotDirectory, startAgentContainer, stopAgentProcesses,
   verificationCommand, wrapAgentCommand,
@@ -181,10 +181,13 @@ export function createContainerIsolation(o: ContainerIsolationOptions): Isolatio
         claudeJsonAfter: fs.existsSync(claudeJsonPath) ? JSON.parse(fs.readFileSync(claudeJsonPath, "utf-8")) : undefined,
       });
       const scrubbed = scrubSavedConfig(paths.savedConfig);
+      // Saves disk only, so a failure here must not turn a good attempt into a void.
+      let pruned: string[] | string;
+      try { pruned = pruneSavedWorkspace(paths); } catch (e: any) { pruned = `failed: ${e?.message ?? e}`; }
       return {
         outsidePaths: result.report.pathsOutsideWorkspace.map((p) => (p as any).path ?? String(p)),
         voids: result.voids,
-        report: { ...result.report, removedSymlinks: symlinks, scrubbedConfigKeys: scrubbed },
+        report: { ...result.report, removedSymlinks: symlinks, scrubbedConfigKeys: scrubbed, prunedFolders: pruned },
         savedWorkspace: paths.savedWorkspace,
       };
     },

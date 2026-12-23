@@ -73,6 +73,22 @@ export function moveWorkspaceToSaved(p: AttemptPaths): void {
   renameSync(p.workspace, p.savedWorkspace);
 }
 
+/** Folders npm and Next.js rebuild from the saved files. Together about 600 MB per attempt. */
+export const REBUILDABLE_FOLDERS = ["node_modules", ".next"];
+
+/**
+ * Deletes the rebuildable folders from a saved workspace, so that a study fits on the disk. The lockfile and all
+ * source stay. Call it last: installed versions and the isolation checks are read before. Returns what was deleted.
+ */
+export function pruneSavedWorkspace(p: Pick<AttemptPaths, "savedWorkspace">): string[] {
+  return REBUILDABLE_FOLDERS.filter((name) => {
+    const full = join(p.savedWorkspace, name);
+    if (!lstatSync(full, { throwIfNoEntry: false })) return false;
+    rmSync(full, { recursive: true, force: true, maxRetries: 3 });
+    return true;
+  });
+}
+
 /**
  * Keys removed from saved JSON state files. The names are the ones the CLI
  * uses for account data. Checked against the smoke test's saved folder on

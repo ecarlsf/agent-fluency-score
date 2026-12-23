@@ -70,7 +70,7 @@ export {
 } from "./container.js";
 
 export {
-  snapshotDirectory, removeEscapingSymlinks, moveWorkspaceToSaved, scrubSavedConfig,
+  snapshotDirectory, removeEscapingSymlinks, moveWorkspaceToSaved, pruneSavedWorkspace, scrubSavedConfig,
   ACCOUNT_KEYS, ACCOUNT_FILES,
 } from "./snapshot.js";
 
