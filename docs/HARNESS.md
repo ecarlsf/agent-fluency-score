@@ -34,6 +34,8 @@ The session rule picks each attempt (`ANALYSIS.md`). The runner does not keep it
 
 It will not start if the schedule is unsound, tracked files are uncommitted, `CLAUDE_CODE_OAUTH_TOKEN` is unset, the work root is inside the repository, the tests folder is missing, or another runner holds `<runs-root>/.study.lock`. It warns if containers other than `appdb` are running. `--dry-run` shows the next attempt and its command. It runs nothing.
 
+Start it from a separate terminal window, not a terminal panel inside another app. In the rehearsal, restarting the app that held the panel killed the runner and the attempt. Keep a copy of the output: add `2>&1 | tee -i -a <log file outside the repository>`. The `-i` keeps the log alive through Ctrl-C. On a Mac, put `caffeinate -i` in front so the machine does not sleep.
+
 **It ends the session** with the closing sentinel, then exits 0:
 
 - after `--max-attempts` scheduled attempts (sentinels do not count; re-runs do);
@@ -49,7 +51,7 @@ It will not start if the schedule is unsound, tracked files are uncommitted, `CL
 - after two void attempts in a row;
 - on a second Ctrl-C, which also kills the running attempt.
 
-Fix the cause and run the same command again. Within an hour of the last attempt, the runner carries on in the same session. After that it closes the old session with its sentinel and opens a new one. An attempt that was cut off still says `running`. The runner removes its containers and runs it again. Do not run `attempt` by hand while the runner is running. Commit the records when the study is over, not between sessions: a re-run moves the old record, and the runner will not start while a tracked file has changed.
+Fix the cause and run the same command again. Within an hour of the last attempt, the runner carries on in the same session. After that it closes the old session with its sentinel and opens a new one. An attempt that was cut off still says `running`. The runner removes its containers and runs it again. Its database and work folder stay behind. Other attempts cannot read them. Do not run `attempt` by hand while the runner is running. Commit the records when the study is over, not between sessions: a re-run moves the old record, and the runner will not start while a tracked file has changed.
 
 ## Isolation
 
