@@ -263,6 +263,7 @@ Anything changed after the freeze is listed in the report as a deviation, with t
 
 - The report states the verdict first, then the data.
 - Transcripts are checked for credentials by pattern and by eye before release.
+- Study runs use a work folder outside any home folder, so the records do not hold the author's username. This was checked on the shakedown records. All records are searched again for usernames, email addresses and computer names before release.
 - The author cites this project professionally. The report says so.
 - Maintainers are told when the report is published. Corrections are handled as dated errata.
 - **[verify]** before any run: that the agent's subscription terms allow this use and the publishing of its outputs. The author checks this.
